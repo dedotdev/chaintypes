@@ -2824,6 +2824,41 @@ export interface ChainTx<
     >;
 
     /**
+     * Remove a registrar from the system.
+     *
+     * The dispatch origin for this call must be `T::RegistrarOrigin`.
+     *
+     * The registrar's slot is tombstoned (set to `None`) rather than removed, so that the
+     * `RegistrarIndex` of every other registrar — and any judgements already recorded against
+     * them — stays stable. The freed index is not reused by `add_registrar`, so each removal
+     * permanently consumes one slot against `MaxRegistrars` (reusing the slot would let a new
+     * registrar inherit an index that historical judgements still reference).
+     *
+     * Deposits reserved by pending `request_judgement` calls against this registrar are
+     * **not** returned; once the registrar is removed `provide_judgement` can no longer
+     * release them, so affected users should reclaim their funds manually with
+     * `cancel_request`.
+     *
+     * - `index`: the index of the registrar to remove.
+     *
+     * Emits `RegistrarRemoved` if successful.
+     *
+     * @param {number} index
+     **/
+    removeRegistrar: GenericTxCall<
+      (index: number) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Identity';
+          palletCall: {
+            name: 'RemoveRegistrar';
+            params: { index: number };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
      * Set an account's identity information and reserve the appropriate deposit.
      *
      * If the account already has identity information, the deposit is taken as part payment

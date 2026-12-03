@@ -19,6 +19,7 @@ import type {
   Data,
   FixedBytes,
   Permill,
+  Percent,
   Perquintill,
   Perbill,
 } from 'dedot/codecs';
@@ -72,7 +73,6 @@ import type {
   EthereumTransactionEip7702AuthorizationListItem,
   EthereumTransactionTransactionV3,
   PalletXykAssetPair,
-  PalletDcaSchedule,
   CumulusPrimitivesParachainInherentParachainInherentData,
   XcmVersionedLocation,
   XcmVersionedXcm,
@@ -5394,6 +5394,8 @@ export interface ChainTx<
      *
      * Asset's tradable states must contain SELL flag for asset_in and BUY flag for asset_out, otherwise `NotAllowed` error is returned.
      *
+     * Sells signed by `T::BaseFeeOnly` accounts pay only the base fee and no slip fee.
+     *
      * Parameters:
      * - `asset_in`: ID of asset sold to the pool
      * - `asset_out`: ID of asset bought from the pool
@@ -5646,6 +5648,40 @@ export interface ChainTx<
           palletCall: {
             name: 'SetSlipFee';
             params: { slipFee: PalletOmnipoolSlipFeeConfig | undefined };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the slip fee level of a single asset.
+     *
+     * The level is the share of the full slip fee charged on the asset: `100%` is the full fee,
+     * `0%` switches the slip fee off for the asset. It has no effect while the global slip fee
+     * is disabled.
+     *
+     * Parameters:
+     * - `origin`: Must be `T::UpdateTradabilityOrigin`
+     * - `asset_id`: Omnipool asset to update
+     * - `level`: New level
+     *
+     * Emits `AssetSlipFeeLevelSet` event when successful.
+     *
+     *
+     * @param {number} assetId
+     * @param {Percent} level
+     **/
+    setAssetSlipFeeLevel: GenericTxCall<
+      (
+        assetId: number,
+        level: Percent,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Omnipool';
+          palletCall: {
+            name: 'SetAssetSlipFeeLevel';
+            params: { assetId: number; level: Percent };
           };
         },
         ChainKnownTypes
@@ -8813,6 +8849,7 @@ export interface ChainTx<
      *
      * Performs a flash loan to get funds to pay for the debt.
      * Received collateral is swapped and the profit is transferred to `FeeReceiver`.
+     * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
      *
      * Permissionless and caller-supplied `route` are intentional. This call exists
      * only to keep the money market solvent: the goal is that the position is
@@ -8894,6 +8931,7 @@ export interface ChainTx<
      * borrowing contract otherwise), or the call fails with `PoolAddressMismatch`.
      * This lets a multi-money-market worker state which market a decision was made
      * against and guarantees the liquidation can never execute against a different one.
+     * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
      *
      * Unlike `liquidate`, this call is not publicly dispatchable: the origin must be
      * none, and `ValidateUnsigned` rejects externally received transactions, so only
@@ -8944,6 +8982,75 @@ export interface ChainTx<
               debtToCover: bigint;
               route: Array<HydradxTraitsRouterTrade>;
               unsignedPriority: bigint | undefined;
+            };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Liquidates an existing money market position on behalf of the protocol, as an unsigned
+     * transaction that expires.
+     *
+     * Only a collator's own liquidation worker can submit it: the origin must be none and
+     * `ValidateUnsigned` rejects externally received transactions. The public permissionless
+     * path is `liquidate`.
+     *
+     * The transaction is valid up to block `valid_until` and is rejected as stale after it,
+     * in the transaction pool and at inclusion, so a liquidation decided on an old state can
+     * never be executed later. Supersedes `liquidate_with_pool`, which never expires.
+     * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
+     *
+     * Parameters:
+     * - `origin`: Must be none (unsigned transaction).
+     * - `pool`: EVM address of the money-market pool the liquidation was decided against. Must
+     * be the pool the liquidation executes on, or the call fails with `PoolAddressMismatch`.
+     * - `collateral_asset`: Asset ID used as collateral in the MM position.
+     * - `debt_asset`: Asset ID used as debt in the MM position.
+     * - `user`: EVM address of the MM position that we want to liquidate.
+     * - `debt_to_cover`: Amount of debt we want to liquidate.
+     * - `route`: The route we trade against. Required for the fee calculation.
+     * - `priority`: Priority added on top of `BASE_UNSIGNED_LIQUIDATION_PRIORITY`.
+     * - `valid_until`: Last block the transaction can be included in. At most
+     * `MAX_UNSIGNED_LIQUIDATION_LIFETIME` blocks ahead.
+     *
+     * Emits `Liquidated` event when successful.
+     *
+     *
+     * @param {H160} pool
+     * @param {number} collateralAsset
+     * @param {number} debtAsset
+     * @param {H160} user
+     * @param {bigint} debtToCover
+     * @param {Array<HydradxTraitsRouterTrade>} route
+     * @param {bigint} priority
+     * @param {number} validUntil
+     **/
+    submitLiquidation: GenericTxCall<
+      (
+        pool: H160,
+        collateralAsset: number,
+        debtAsset: number,
+        user: H160,
+        debtToCover: bigint,
+        route: Array<HydradxTraitsRouterTrade>,
+        priority: bigint,
+        validUntil: number,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Liquidation';
+          palletCall: {
+            name: 'SubmitLiquidation';
+            params: {
+              pool: H160;
+              collateralAsset: number;
+              debtAsset: number;
+              user: H160;
+              debtToCover: bigint;
+              route: Array<HydradxTraitsRouterTrade>;
+              priority: bigint;
+              validUntil: number;
             };
           };
         },
@@ -10341,6 +10448,9 @@ export interface ChainTx<
      * claimed amounts and `score` are advisory — each intent is executed on its own,
      * bound by the limit re-derived from its stored state, and a failing intent is
      * skipped instead of failing the batch.
+     *
+     * Under `SolverMode::V4` an asset's only receiver is paid that asset's residual above
+     * the matched-volume fee.
      *
      * Parameters:
      * - `solution`: solution to execute
@@ -11908,190 +12018,6 @@ export interface ChainTx<
    * Pallet `RelayChainInfo`'s transaction calls
    **/
   relayChainInfo: {
-    /**
-     * Generic pallet tx call
-     **/
-    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
-  };
-  /**
-   * Pallet `DCA`'s transaction calls
-   **/
-  dca: {
-    /**
-     * Creates a new DCA (Dollar-Cost Averaging) schedule and plans the next execution
-     * for the specified block.
-     *
-     * Only `Order::Sell` schedules can be created. Buy orders are rejected with
-     * `NoLongerSupported`; buy schedules already stored keep executing until they complete
-     * or are terminated.
-     *
-     * If the block is not specified, the execution is planned for the next block.
-     * If the given block is full, the execution will be planned in the subsequent block.
-     *
-     * Once the schedule is created, the specified `total_amount` will be reserved for DCA.
-     * The reservation currency will be the `amount_in` currency of the order.
-     *
-     * Trades are executed as long as there is budget remaining
-     * from the initial `total_amount` allocation, unless `total_amount` is 0, then trades
-     * are executed until schedule is terminated.
-     *
-     * If a trade fails due to slippage limit or price stability errors, it will be retried.
-     * If the number of retries reaches the maximum allowed,
-     * the schedule will be terminated permanently.
-     * In the case of a successful trade, the retry counter is reset.
-     *
-     * Parameters:
-     * - `origin`: schedule owner
-     * - `schedule`: schedule details
-     * - `start_execution_block`: first possible execution block for the schedule
-     *
-     * Emits `Scheduled` and `ExecutionPlanned` event when successful.
-     *
-     *
-     * @param {PalletDcaSchedule} schedule
-     * @param {number | undefined} startExecutionBlock
-     **/
-    schedule: GenericTxCall<
-      (
-        schedule: PalletDcaSchedule,
-        startExecutionBlock: number | undefined,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'Dca';
-          palletCall: {
-            name: 'Schedule';
-            params: { schedule: PalletDcaSchedule; startExecutionBlock: number | undefined };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Terminates a DCA schedule and remove it completely from the chain.
-     *
-     * This can be called by both schedule owner or the configured `T::TerminateOrigin`
-     *
-     * Parameters:
-     * - `origin`: schedule owner
-     * - `schedule_id`: schedule id
-     * - `next_execution_block`: block number where the schedule is planned.
-     *
-     * Emits `Terminated` event when successful.
-     *
-     *
-     * @param {number} scheduleId
-     * @param {number | undefined} nextExecutionBlock
-     **/
-    terminate: GenericTxCall<
-      (
-        scheduleId: number,
-        nextExecutionBlock: number | undefined,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'Dca';
-          palletCall: {
-            name: 'Terminate';
-            params: { scheduleId: number; nextExecutionBlock: number | undefined };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Unlocks DCA reserves of provided asset for the caller if they have no active schedules.
-     *
-     * This is a utility function to help users recover their reserved funds in case
-     * a DCA schedule was terminated but left some reserved amounts.
-     *
-     * This can only be called when the user has no active DCA schedules.
-     *
-     * Parameters:
-     * - `origin`: The account to unlock reserves for (must be signed)
-     * - `asset_id`: The asset ID for which reserves should be unlocked.
-     *
-     * Emits `ReserveUnlocked` event when successful.
-     *
-     *
-     * @param {AccountId32Like} who
-     * @param {number} assetId
-     **/
-    unlockReserves: GenericTxCall<
-      (
-        who: AccountId32Like,
-        assetId: number,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'Dca';
-          palletCall: {
-            name: 'UnlockReserves';
-            params: { who: AccountId32Like; assetId: number };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Enables or disables the conversion of DCA schedules into DCA intents.
-     *
-     * While enabled, a schedule is converted - or cancelled and refunded when it cannot be
-     * converted - as soon as its execution slot arrives, instead of being traded. That
-     * execution is skipped: the resulting intent trades one period later. Creating new
-     * schedules is blocked for as long as the flag is set.
-     *
-     * Parameters:
-     * - `origin`: Must be `T::TerminateOrigin`
-     * - `enabled`: whether schedules convert when their execution slot arrives
-     *
-     * Emits `MigrationEnabledSet` event when successful.
-     *
-     *
-     * @param {boolean} enabled
-     **/
-    setMigrationEnabled: GenericTxCall<
-      (enabled: boolean) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'Dca';
-          palletCall: {
-            name: 'SetMigrationEnabled';
-            params: { enabled: boolean };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Cancels the given schedules and refunds their reserves.
-     *
-     * Escape hatch for schedules the migration cannot reach - an entry left without a planned
-     * execution block never comes up in `on_initialize` and would otherwise keep the old
-     * pallet alive indefinitely. Unknown ids are skipped rather than rejected.
-     *
-     * Parameters:
-     * - `origin`: Must be `T::TerminateOrigin`
-     * - `schedule_ids`: the schedules to cancel
-     *
-     * Emits `MigrationCancelled` event for each cancelled schedule.
-     *
-     *
-     * @param {Array<number>} scheduleIds
-     **/
-    forceCancelSchedules: GenericTxCall<
-      (scheduleIds: Array<number>) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'Dca';
-          palletCall: {
-            name: 'ForceCancelSchedules';
-            params: { scheduleIds: Array<number> };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
     /**
      * Generic pallet tx call
      **/

@@ -2647,6 +2647,11 @@ export interface ChainErrors extends GenericChainErrors {
     PoolAddressMismatch: GenericPalletError;
 
     /**
+     * The execution context stack was not as left by the collateral sale.
+     **/
+    UnbalancedExecutionContext: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;
@@ -3808,125 +3813,6 @@ export interface ChainErrors extends GenericChainErrors {
    * Pallet `RelayChainInfo`'s errors
    **/
   relayChainInfo: {
-    /**
-     * Generic pallet error
-     **/
-    [error: string]: GenericPalletError;
-  };
-  /**
-   * Pallet `DCA`'s errors
-   **/
-  dca: {
-    /**
-     * Schedule not exist
-     **/
-    ScheduleNotFound: GenericPalletError;
-
-    /**
-     * The min trade amount is not reached
-     **/
-    MinTradeAmountNotReached: GenericPalletError;
-
-    /**
-     * Forbidden as the user is not the owner of the schedule
-     **/
-    Forbidden: GenericPalletError;
-
-    /**
-     * The next execution block number is not in the future
-     **/
-    BlockNumberIsNotInFuture: GenericPalletError;
-
-    /**
-     * Price is unstable as price change from oracle data is bigger than max allowed
-     **/
-    PriceUnstable: GenericPalletError;
-
-    /**
-     * Order was randomly rescheduled to next block
-     **/
-    Bumped: GenericPalletError;
-
-    /**
-     * Error occurred when calculating price
-     **/
-    CalculatingPriceError: GenericPalletError;
-
-    /**
-     * The total amount to be reserved is smaller than min budget
-     **/
-    TotalAmountIsSmallerThanMinBudget: GenericPalletError;
-
-    /**
-     * The budget is too low for executing at least two orders
-     **/
-    BudgetTooLow: GenericPalletError;
-
-    /**
-     * There is no free block found to plan DCA execution
-     **/
-    NoFreeBlockFound: GenericPalletError;
-
-    /**
-     * The DCA schedule has been manually terminated
-     **/
-    ManuallyTerminated: GenericPalletError;
-
-    /**
-     * Max number of retries reached for schedule
-     **/
-    MaxRetryReached: GenericPalletError;
-
-    /**
-     * Absolutely trade limit reached, leading to retry
-     **/
-    TradeLimitReached: GenericPalletError;
-
-    /**
-     * Slippage limit calculated from oracle is reached, leading to retry
-     **/
-    SlippageLimitReached: GenericPalletError;
-
-    /**
-     * No parent hash has been found from relay chain
-     **/
-    NoParentHashFound: GenericPalletError;
-
-    /**
-     * Error that should not really happen only in case of invalid state of the schedule storage entries
-     **/
-    InvalidState: GenericPalletError;
-
-    /**
-     * Period should be longer than 5 blocks
-     **/
-    PeriodTooShort: GenericPalletError;
-
-    /**
-     * Stability threshold cannot be higher than `MaxConfigurablePriceDifferenceBetweenBlock`
-     **/
-    StabilityThresholdTooHigh: GenericPalletError;
-
-    /**
-     * User still has active DCA schedules and cannot unlock reserves
-     **/
-    HasActiveSchedules: GenericPalletError;
-
-    /**
-     * No reserves are locked for the user for the given asset
-     **/
-    NoReservesLocked: GenericPalletError;
-
-    /**
-     * Buy orders can no longer be scheduled. Existing buy schedules keep executing.
-     **/
-    NoLongerSupported: GenericPalletError;
-
-    /**
-     * Schedules cannot be created while they are being migrated to DCA intents
-     **/
-    MigrationInProgress: GenericPalletError;
-
     /**
      * Generic pallet error
      **/

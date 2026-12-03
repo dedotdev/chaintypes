@@ -12,6 +12,7 @@ import type {
   Data,
   BytesLike,
   FixedBytes,
+  Percent,
   Permill,
   H160,
   U256,
@@ -109,7 +110,6 @@ import type {
   EthereumReceiptReceiptV4,
   EthereumBlock,
   PalletLiquidityMiningDepositData002,
-  PalletDcaSchedule,
   PalletSchedulerScheduled,
   PalletSchedulerRetryConfig,
   CumulusPalletParachainSystemUnincludedSegmentAncestor,
@@ -1254,6 +1254,15 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<HydraDxMathOmnipoolTypesSignedBalance> =} callback
      **/
     slipFeeDelta: GenericStorageQuery<(arg: number) => HydraDxMathOmnipoolTypesSignedBalance, number>;
+
+    /**
+     * Share of the full slip fee charged on an asset: 100% = full, 0% = off.
+     * Only non-default levels are stored. `Percent::default()` is 0%, hence the explicit default.
+     *
+     * @param {number} arg
+     * @param {Callback<Percent> =} callback
+     **/
+    slipFeeLevel: GenericStorageQuery<(arg: number) => Percent, number>;
 
     /**
      * Generic pallet storage query
@@ -2583,87 +2592,6 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<number | undefined> =} callback
      **/
     activeYieldFarm: GenericStorageQuery<(arg: [AccountId32Like, number]) => number | undefined, [AccountId32, number]>;
-
-    /**
-     * Generic pallet storage query
-     **/
-    [storage: string]: GenericStorageQuery;
-  };
-  /**
-   * Pallet `DCA`'s storage queries
-   **/
-  dca: {
-    /**
-     * Id sequencer for schedules
-     *
-     * @param {Callback<number> =} callback
-     **/
-    scheduleIdSequencer: GenericStorageQuery<() => number>;
-
-    /**
-     * Storing schedule details
-     *
-     * @param {number} arg
-     * @param {Callback<PalletDcaSchedule | undefined> =} callback
-     **/
-    schedules: GenericStorageQuery<(arg: number) => PalletDcaSchedule | undefined, number>;
-
-    /**
-     * Storing schedule ownership
-     *
-     * @param {[AccountId32Like, number]} arg
-     * @param {Callback<[] | undefined> =} callback
-     **/
-    scheduleOwnership: GenericStorageQuery<(arg: [AccountId32Like, number]) => [] | undefined, [AccountId32, number]>;
-
-    /**
-     * Keep tracking the remaining amounts to spend for DCA schedules
-     *
-     * @param {number} arg
-     * @param {Callback<bigint | undefined> =} callback
-     **/
-    remainingAmounts: GenericStorageQuery<(arg: number) => bigint | undefined, number>;
-
-    /**
-     * Keep tracking the retry on error flag for DCA schedules
-     *
-     * @param {number} arg
-     * @param {Callback<number> =} callback
-     **/
-    retriesOnError: GenericStorageQuery<(arg: number) => number, number>;
-
-    /**
-     * Keep tracking the blocknumber when the schedule is planned to be executed
-     *
-     * @param {number} arg
-     * @param {Callback<number | undefined> =} callback
-     **/
-    scheduleExecutionBlock: GenericStorageQuery<(arg: number) => number | undefined, number>;
-
-    /**
-     * Keep tracking of the schedule ids to be executed in the block
-     *
-     * @param {number} arg
-     * @param {Callback<Array<number>> =} callback
-     **/
-    scheduleIdsPerBlock: GenericStorageQuery<(arg: number) => Array<number>, number>;
-
-    /**
-     * Stores the current extra gas value for each schedule.
-     * Initialized to 0, increments on EvmOutOfGas, persists after successful execution.
-     * Cleaned up when schedule terminates or completes.
-     *
-     * @param {number} arg
-     * @param {Callback<bigint> =} callback
-     **/
-    scheduleExtraGas: GenericStorageQuery<(arg: number) => bigint, number>;
-
-    /**
-     * Whether schedules convert into DCA intents when their execution slot arrives.
-     *
-     * @param {Callback<boolean> =} callback
-     **/
-    migrationEnabled: GenericStorageQuery<() => boolean>;
 
     /**
      * Generic pallet storage query

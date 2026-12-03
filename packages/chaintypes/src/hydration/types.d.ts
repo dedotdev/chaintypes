@@ -13,6 +13,7 @@ import type {
   FixedBytes,
   Data,
   Permill,
+  Percent,
   Perquintill,
   Perbill,
   Header,
@@ -80,7 +81,6 @@ export type HydradxRuntimeRuntimeCall =
   | { pallet: 'XykLiquidityMining'; palletCall: PalletXykLiquidityMiningCall }
   | { pallet: 'XykWarehouseLM'; palletCall: PalletLiquidityMiningCall }
   | { pallet: 'RelayChainInfo'; palletCall: PalletRelaychainInfoCall }
-  | { pallet: 'Dca'; palletCall: PalletDcaCall }
   | { pallet: 'Scheduler'; palletCall: PalletSchedulerCall }
   | { pallet: 'ParachainSystem'; palletCall: CumulusPalletParachainSystemCall }
   | { pallet: 'ParachainInfo'; palletCall: StagingParachainInfoCall }
@@ -152,7 +152,6 @@ export type HydradxRuntimeRuntimeCallLike =
   | { pallet: 'XykLiquidityMining'; palletCall: PalletXykLiquidityMiningCallLike }
   | { pallet: 'XykWarehouseLM'; palletCall: PalletLiquidityMiningCallLike }
   | { pallet: 'RelayChainInfo'; palletCall: PalletRelaychainInfoCallLike }
-  | { pallet: 'Dca'; palletCall: PalletDcaCallLike }
   | { pallet: 'Scheduler'; palletCall: PalletSchedulerCallLike }
   | { pallet: 'ParachainSystem'; palletCall: CumulusPalletParachainSystemCallLike }
   | { pallet: 'ParachainInfo'; palletCall: StagingParachainInfoCallLike }
@@ -4942,6 +4941,8 @@ export type PalletOmnipoolCall =
    *
    * Asset's tradable states must contain SELL flag for asset_in and BUY flag for asset_out, otherwise `NotAllowed` error is returned.
    *
+   * Sells signed by `T::BaseFeeOnly` accounts pay only the base fee and no slip fee.
+   *
    * Parameters:
    * - `asset_in`: ID of asset sold to the pool
    * - `asset_out`: ID of asset bought from the pool
@@ -5048,7 +5049,23 @@ export type PalletOmnipoolCall =
    *
    * Emits `SlipFeeSet` event.
    **/
-  | { name: 'SetSlipFee'; params: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } };
+  | { name: 'SetSlipFee'; params: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } }
+  /**
+   * Set the slip fee level of a single asset.
+   *
+   * The level is the share of the full slip fee charged on the asset: `100%` is the full fee,
+   * `0%` switches the slip fee off for the asset. It has no effect while the global slip fee
+   * is disabled.
+   *
+   * Parameters:
+   * - `origin`: Must be `T::UpdateTradabilityOrigin`
+   * - `asset_id`: Omnipool asset to update
+   * - `level`: New level
+   *
+   * Emits `AssetSlipFeeLevelSet` event when successful.
+   *
+   **/
+  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: Percent } };
 
 export type PalletOmnipoolCallLike =
   /**
@@ -5234,6 +5251,8 @@ export type PalletOmnipoolCallLike =
    *
    * Asset's tradable states must contain SELL flag for asset_in and BUY flag for asset_out, otherwise `NotAllowed` error is returned.
    *
+   * Sells signed by `T::BaseFeeOnly` accounts pay only the base fee and no slip fee.
+   *
    * Parameters:
    * - `asset_in`: ID of asset sold to the pool
    * - `asset_out`: ID of asset bought from the pool
@@ -5340,7 +5359,23 @@ export type PalletOmnipoolCallLike =
    *
    * Emits `SlipFeeSet` event.
    **/
-  | { name: 'SetSlipFee'; params: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } };
+  | { name: 'SetSlipFee'; params: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } }
+  /**
+   * Set the slip fee level of a single asset.
+   *
+   * The level is the share of the full slip fee charged on the asset: `100%` is the full fee,
+   * `0%` switches the slip fee off for the asset. It has no effect while the global slip fee
+   * is disabled.
+   *
+   * Parameters:
+   * - `origin`: Must be `T::UpdateTradabilityOrigin`
+   * - `asset_id`: Omnipool asset to update
+   * - `level`: New level
+   *
+   * Emits `AssetSlipFeeLevelSet` event when successful.
+   *
+   **/
+  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: Percent } };
 
 export type PalletOmnipoolTradability = { bits: number };
 
@@ -8361,6 +8396,7 @@ export type PalletLiquidationCall =
    *
    * Performs a flash loan to get funds to pay for the debt.
    * Received collateral is swapped and the profit is transferred to `FeeReceiver`.
+   * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
    *
    * Permissionless and caller-supplied `route` are intentional. This call exists
    * only to keep the money market solvent: the goal is that the position is
@@ -8407,6 +8443,7 @@ export type PalletLiquidationCall =
    * borrowing contract otherwise), or the call fails with `PoolAddressMismatch`.
    * This lets a multi-money-market worker state which market a decision was made
    * against and guarantees the liquidation can never execute against a different one.
+   * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
    *
    * Unlike `liquidate`, this call is not publicly dispatchable: the origin must be
    * none, and `ValidateUnsigned` rejects externally received transactions, so only
@@ -8437,6 +8474,48 @@ export type PalletLiquidationCall =
         debtToCover: bigint;
         route: Array<HydradxTraitsRouterTrade>;
         unsignedPriority?: bigint | undefined;
+      };
+    }
+  /**
+   * Liquidates an existing money market position on behalf of the protocol, as an unsigned
+   * transaction that expires.
+   *
+   * Only a collator's own liquidation worker can submit it: the origin must be none and
+   * `ValidateUnsigned` rejects externally received transactions. The public permissionless
+   * path is `liquidate`.
+   *
+   * The transaction is valid up to block `valid_until` and is rejected as stale after it,
+   * in the transaction pool and at inclusion, so a liquidation decided on an old state can
+   * never be executed later. Supersedes `liquidate_with_pool`, which never expires.
+   * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
+   *
+   * Parameters:
+   * - `origin`: Must be none (unsigned transaction).
+   * - `pool`: EVM address of the money-market pool the liquidation was decided against. Must
+   * be the pool the liquidation executes on, or the call fails with `PoolAddressMismatch`.
+   * - `collateral_asset`: Asset ID used as collateral in the MM position.
+   * - `debt_asset`: Asset ID used as debt in the MM position.
+   * - `user`: EVM address of the MM position that we want to liquidate.
+   * - `debt_to_cover`: Amount of debt we want to liquidate.
+   * - `route`: The route we trade against. Required for the fee calculation.
+   * - `priority`: Priority added on top of `BASE_UNSIGNED_LIQUIDATION_PRIORITY`.
+   * - `valid_until`: Last block the transaction can be included in. At most
+   * `MAX_UNSIGNED_LIQUIDATION_LIFETIME` blocks ahead.
+   *
+   * Emits `Liquidated` event when successful.
+   *
+   **/
+  | {
+      name: 'SubmitLiquidation';
+      params: {
+        pool: H160;
+        collateralAsset: number;
+        debtAsset: number;
+        user: H160;
+        debtToCover: bigint;
+        route: Array<HydradxTraitsRouterTrade>;
+        priority: bigint;
+        validUntil: number;
       };
     };
 
@@ -8447,6 +8526,7 @@ export type PalletLiquidationCallLike =
    *
    * Performs a flash loan to get funds to pay for the debt.
    * Received collateral is swapped and the profit is transferred to `FeeReceiver`.
+   * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
    *
    * Permissionless and caller-supplied `route` are intentional. This call exists
    * only to keep the money market solvent: the goal is that the position is
@@ -8493,6 +8573,7 @@ export type PalletLiquidationCallLike =
    * borrowing contract otherwise), or the call fails with `PoolAddressMismatch`.
    * This lets a multi-money-market worker state which market a decision was made
    * against and guarantees the liquidation can never execute against a different one.
+   * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
    *
    * Unlike `liquidate`, this call is not publicly dispatchable: the origin must be
    * none, and `ValidateUnsigned` rejects externally received transactions, so only
@@ -8523,6 +8604,48 @@ export type PalletLiquidationCallLike =
         debtToCover: bigint;
         route: Array<HydradxTraitsRouterTrade>;
         unsignedPriority?: bigint | undefined;
+      };
+    }
+  /**
+   * Liquidates an existing money market position on behalf of the protocol, as an unsigned
+   * transaction that expires.
+   *
+   * Only a collator's own liquidation worker can submit it: the origin must be none and
+   * `ValidateUnsigned` rejects externally received transactions. The public permissionless
+   * path is `liquidate`.
+   *
+   * The transaction is valid up to block `valid_until` and is rejected as stale after it,
+   * in the transaction pool and at inclusion, so a liquidation decided on an old state can
+   * never be executed later. Supersedes `liquidate_with_pool`, which never expires.
+   * Omnipool hops of the collateral sale pay only the base asset and protocol fees and no slip fee.
+   *
+   * Parameters:
+   * - `origin`: Must be none (unsigned transaction).
+   * - `pool`: EVM address of the money-market pool the liquidation was decided against. Must
+   * be the pool the liquidation executes on, or the call fails with `PoolAddressMismatch`.
+   * - `collateral_asset`: Asset ID used as collateral in the MM position.
+   * - `debt_asset`: Asset ID used as debt in the MM position.
+   * - `user`: EVM address of the MM position that we want to liquidate.
+   * - `debt_to_cover`: Amount of debt we want to liquidate.
+   * - `route`: The route we trade against. Required for the fee calculation.
+   * - `priority`: Priority added on top of `BASE_UNSIGNED_LIQUIDATION_PRIORITY`.
+   * - `valid_until`: Last block the transaction can be included in. At most
+   * `MAX_UNSIGNED_LIQUIDATION_LIFETIME` blocks ahead.
+   *
+   * Emits `Liquidated` event when successful.
+   *
+   **/
+  | {
+      name: 'SubmitLiquidation';
+      params: {
+        pool: H160;
+        collateralAsset: number;
+        debtAsset: number;
+        user: H160;
+        debtToCover: bigint;
+        route: Array<HydradxTraitsRouterTrade>;
+        priority: bigint;
+        validUntil: number;
       };
     };
 
@@ -9966,6 +10089,9 @@ export type PalletIceCall =
    * bound by the limit re-derived from its stored state, and a failing intent is
    * skipped instead of failing the batch.
    *
+   * Under `SolverMode::V4` an asset's only receiver is paid that asset's residual above
+   * the matched-volume fee.
+   *
    * Parameters:
    * - `solution`: solution to execute
    *
@@ -10035,6 +10161,9 @@ export type PalletIceCallLike =
    * claimed amounts and `score` are advisory — each intent is executed on its own,
    * bound by the limit re-derived from its stored state, and a failing intent is
    * skipped instead of failing the batch.
+   *
+   * Under `SolverMode::V4` an asset's only receiver is paid that asset's residual above
+   * the matched-volume fee.
    *
    * Parameters:
    * - `solution`: solution to execute
@@ -11477,231 +11606,6 @@ export type PalletXykAssetPair = { assetIn: number; assetOut: number };
 export type PalletRelaychainInfoCall = null;
 
 export type PalletRelaychainInfoCallLike = null;
-
-/**
- * Contains a variant per dispatchable extrinsic that this pallet has.
- **/
-export type PalletDcaCall =
-  /**
-   * Creates a new DCA (Dollar-Cost Averaging) schedule and plans the next execution
-   * for the specified block.
-   *
-   * Only `Order::Sell` schedules can be created. Buy orders are rejected with
-   * `NoLongerSupported`; buy schedules already stored keep executing until they complete
-   * or are terminated.
-   *
-   * If the block is not specified, the execution is planned for the next block.
-   * If the given block is full, the execution will be planned in the subsequent block.
-   *
-   * Once the schedule is created, the specified `total_amount` will be reserved for DCA.
-   * The reservation currency will be the `amount_in` currency of the order.
-   *
-   * Trades are executed as long as there is budget remaining
-   * from the initial `total_amount` allocation, unless `total_amount` is 0, then trades
-   * are executed until schedule is terminated.
-   *
-   * If a trade fails due to slippage limit or price stability errors, it will be retried.
-   * If the number of retries reaches the maximum allowed,
-   * the schedule will be terminated permanently.
-   * In the case of a successful trade, the retry counter is reset.
-   *
-   * Parameters:
-   * - `origin`: schedule owner
-   * - `schedule`: schedule details
-   * - `start_execution_block`: first possible execution block for the schedule
-   *
-   * Emits `Scheduled` and `ExecutionPlanned` event when successful.
-   *
-   **/
-  | { name: 'Schedule'; params: { schedule: PalletDcaSchedule; startExecutionBlock?: number | undefined } }
-  /**
-   * Terminates a DCA schedule and remove it completely from the chain.
-   *
-   * This can be called by both schedule owner or the configured `T::TerminateOrigin`
-   *
-   * Parameters:
-   * - `origin`: schedule owner
-   * - `schedule_id`: schedule id
-   * - `next_execution_block`: block number where the schedule is planned.
-   *
-   * Emits `Terminated` event when successful.
-   *
-   **/
-  | { name: 'Terminate'; params: { scheduleId: number; nextExecutionBlock?: number | undefined } }
-  /**
-   * Unlocks DCA reserves of provided asset for the caller if they have no active schedules.
-   *
-   * This is a utility function to help users recover their reserved funds in case
-   * a DCA schedule was terminated but left some reserved amounts.
-   *
-   * This can only be called when the user has no active DCA schedules.
-   *
-   * Parameters:
-   * - `origin`: The account to unlock reserves for (must be signed)
-   * - `asset_id`: The asset ID for which reserves should be unlocked.
-   *
-   * Emits `ReserveUnlocked` event when successful.
-   *
-   **/
-  | { name: 'UnlockReserves'; params: { who: AccountId32; assetId: number } }
-  /**
-   * Enables or disables the conversion of DCA schedules into DCA intents.
-   *
-   * While enabled, a schedule is converted - or cancelled and refunded when it cannot be
-   * converted - as soon as its execution slot arrives, instead of being traded. That
-   * execution is skipped: the resulting intent trades one period later. Creating new
-   * schedules is blocked for as long as the flag is set.
-   *
-   * Parameters:
-   * - `origin`: Must be `T::TerminateOrigin`
-   * - `enabled`: whether schedules convert when their execution slot arrives
-   *
-   * Emits `MigrationEnabledSet` event when successful.
-   *
-   **/
-  | { name: 'SetMigrationEnabled'; params: { enabled: boolean } }
-  /**
-   * Cancels the given schedules and refunds their reserves.
-   *
-   * Escape hatch for schedules the migration cannot reach - an entry left without a planned
-   * execution block never comes up in `on_initialize` and would otherwise keep the old
-   * pallet alive indefinitely. Unknown ids are skipped rather than rejected.
-   *
-   * Parameters:
-   * - `origin`: Must be `T::TerminateOrigin`
-   * - `schedule_ids`: the schedules to cancel
-   *
-   * Emits `MigrationCancelled` event for each cancelled schedule.
-   *
-   **/
-  | { name: 'ForceCancelSchedules'; params: { scheduleIds: Array<number> } };
-
-export type PalletDcaCallLike =
-  /**
-   * Creates a new DCA (Dollar-Cost Averaging) schedule and plans the next execution
-   * for the specified block.
-   *
-   * Only `Order::Sell` schedules can be created. Buy orders are rejected with
-   * `NoLongerSupported`; buy schedules already stored keep executing until they complete
-   * or are terminated.
-   *
-   * If the block is not specified, the execution is planned for the next block.
-   * If the given block is full, the execution will be planned in the subsequent block.
-   *
-   * Once the schedule is created, the specified `total_amount` will be reserved for DCA.
-   * The reservation currency will be the `amount_in` currency of the order.
-   *
-   * Trades are executed as long as there is budget remaining
-   * from the initial `total_amount` allocation, unless `total_amount` is 0, then trades
-   * are executed until schedule is terminated.
-   *
-   * If a trade fails due to slippage limit or price stability errors, it will be retried.
-   * If the number of retries reaches the maximum allowed,
-   * the schedule will be terminated permanently.
-   * In the case of a successful trade, the retry counter is reset.
-   *
-   * Parameters:
-   * - `origin`: schedule owner
-   * - `schedule`: schedule details
-   * - `start_execution_block`: first possible execution block for the schedule
-   *
-   * Emits `Scheduled` and `ExecutionPlanned` event when successful.
-   *
-   **/
-  | { name: 'Schedule'; params: { schedule: PalletDcaSchedule; startExecutionBlock?: number | undefined } }
-  /**
-   * Terminates a DCA schedule and remove it completely from the chain.
-   *
-   * This can be called by both schedule owner or the configured `T::TerminateOrigin`
-   *
-   * Parameters:
-   * - `origin`: schedule owner
-   * - `schedule_id`: schedule id
-   * - `next_execution_block`: block number where the schedule is planned.
-   *
-   * Emits `Terminated` event when successful.
-   *
-   **/
-  | { name: 'Terminate'; params: { scheduleId: number; nextExecutionBlock?: number | undefined } }
-  /**
-   * Unlocks DCA reserves of provided asset for the caller if they have no active schedules.
-   *
-   * This is a utility function to help users recover their reserved funds in case
-   * a DCA schedule was terminated but left some reserved amounts.
-   *
-   * This can only be called when the user has no active DCA schedules.
-   *
-   * Parameters:
-   * - `origin`: The account to unlock reserves for (must be signed)
-   * - `asset_id`: The asset ID for which reserves should be unlocked.
-   *
-   * Emits `ReserveUnlocked` event when successful.
-   *
-   **/
-  | { name: 'UnlockReserves'; params: { who: AccountId32Like; assetId: number } }
-  /**
-   * Enables or disables the conversion of DCA schedules into DCA intents.
-   *
-   * While enabled, a schedule is converted - or cancelled and refunded when it cannot be
-   * converted - as soon as its execution slot arrives, instead of being traded. That
-   * execution is skipped: the resulting intent trades one period later. Creating new
-   * schedules is blocked for as long as the flag is set.
-   *
-   * Parameters:
-   * - `origin`: Must be `T::TerminateOrigin`
-   * - `enabled`: whether schedules convert when their execution slot arrives
-   *
-   * Emits `MigrationEnabledSet` event when successful.
-   *
-   **/
-  | { name: 'SetMigrationEnabled'; params: { enabled: boolean } }
-  /**
-   * Cancels the given schedules and refunds their reserves.
-   *
-   * Escape hatch for schedules the migration cannot reach - an entry left without a planned
-   * execution block never comes up in `on_initialize` and would otherwise keep the old
-   * pallet alive indefinitely. Unknown ids are skipped rather than rejected.
-   *
-   * Parameters:
-   * - `origin`: Must be `T::TerminateOrigin`
-   * - `schedule_ids`: the schedules to cancel
-   *
-   * Emits `MigrationCancelled` event for each cancelled schedule.
-   *
-   **/
-  | { name: 'ForceCancelSchedules'; params: { scheduleIds: Array<number> } };
-
-export type PalletDcaSchedule = {
-  owner: AccountId32;
-  period: number;
-  totalAmount: bigint;
-  maxRetries?: number | undefined;
-  stabilityThreshold?: Permill | undefined;
-  slippage?: Permill | undefined;
-  order: PalletDcaOrder;
-};
-
-export type PalletDcaOrder =
-  | {
-      type: 'Sell';
-      value: {
-        assetIn: number;
-        assetOut: number;
-        amountIn: bigint;
-        minAmountOut: bigint;
-        route: Array<HydradxTraitsRouterTrade>;
-      };
-    }
-  | {
-      type: 'Buy';
-      value: {
-        assetIn: number;
-        assetOut: number;
-        amountOut: bigint;
-        maxAmountIn: bigint;
-        route: Array<HydradxTraitsRouterTrade>;
-      };
-    };
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -14469,7 +14373,6 @@ export type HydradxRuntimeRuntimeEvent =
   | { pallet: 'XykLiquidityMining'; palletEvent: PalletXykLiquidityMiningEvent }
   | { pallet: 'XykWarehouseLM'; palletEvent: PalletLiquidityMiningEvent }
   | { pallet: 'RelayChainInfo'; palletEvent: PalletRelaychainInfoEvent }
-  | { pallet: 'Dca'; palletEvent: PalletDcaEvent }
   | { pallet: 'Scheduler'; palletEvent: PalletSchedulerEvent }
   | { pallet: 'ParachainSystem'; palletEvent: CumulusPalletParachainSystemEvent }
   | { pallet: 'PolkadotXcm'; palletEvent: PalletXcmEvent }
@@ -15832,7 +15735,11 @@ export type PalletOmnipoolEvent =
   /**
    * Slip fee configuration was updated.
    **/
-  | { name: 'SlipFeeSet'; data: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } };
+  | { name: 'SlipFeeSet'; data: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } }
+  /**
+   * Slip fee level of an asset was updated.
+   **/
+  | { name: 'AssetSlipFeeLevelSet'; data: { assetId: number; level: Percent } };
 
 /**
  * The `Event` enum of this pallet
@@ -17278,72 +17185,6 @@ export type PalletRelaychainInfoEvent =
   { name: 'CurrentBlockNumbers'; data: { parachainBlockNumber: number; relaychainBlockNumber: number } };
 
 /**
- * The `Event` enum of this pallet
- **/
-export type PalletDcaEvent =
-  /**
-   * The DCA execution is started
-   **/
-  | { name: 'ExecutionStarted'; data: { id: number; block: number } }
-  /**
-   * The DCA is scheduled for next execution
-   **/
-  | {
-      name: 'Scheduled';
-      data: { id: number; who: AccountId32; period: number; totalAmount: bigint; order: PalletDcaOrder };
-    }
-  /**
-   * The DCA is planned for blocknumber
-   **/
-  | { name: 'ExecutionPlanned'; data: { id: number; who: AccountId32; block: number } }
-  /**
-   * The DCA trade is successfully executed
-   **/
-  | { name: 'TradeExecuted'; data: { id: number; who: AccountId32; amountIn: bigint; amountOut: bigint } }
-  /**
-   * The DCA trade execution is failed
-   **/
-  | { name: 'TradeFailed'; data: { id: number; who: AccountId32; error: DispatchError } }
-  /**
-   * The DCA is terminated and completely removed from the chain
-   **/
-  | { name: 'Terminated'; data: { id: number; who: AccountId32; error: DispatchError } }
-  /**
-   * The DCA is completed and completely removed from the chain
-   **/
-  | { name: 'Completed'; data: { id: number; who: AccountId32 } }
-  /**
-   * Randomness generation failed possibly coming from missing data about relay chain
-   **/
-  | { name: 'RandomnessGenerationFailed'; data: { block: number; error: DispatchError } }
-  /**
-   * DCA reserve for the given asset have been unlocked for a user
-   **/
-  | { name: 'ReserveUnlocked'; data: { who: AccountId32; assetId: number } }
-  /**
-   * The DCA schedule has been converted into a DCA intent
-   **/
-  | { name: 'Migrated'; data: { id: number; who: AccountId32; intentId: bigint } }
-  /**
-   * The DCA schedule has been cancelled by the migration and its reserve refunded
-   **/
-  | {
-      name: 'MigrationCancelled';
-      data: { id: number; who: AccountId32; asset: number; refunded: bigint; reason: PalletDcaCancelReason };
-    }
-  /**
-   * The migration switch has been flipped
-   **/
-  | { name: 'MigrationEnabledSet'; data: { enabled: boolean } };
-
-export type PalletDcaCancelReason =
-  | { type: 'BuyOrder' }
-  | { type: 'BudgetBelowTrade' }
-  | { type: 'UnreserveRemainder' }
-  | { type: 'IntentCreationFailed'; value: DispatchError }
-  | { type: 'ForceCancelled' };
-
-/**
  * Events type.
  **/
 export type PalletSchedulerEvent =
@@ -18104,7 +17945,8 @@ export type PalletBroadcastExecutionType =
   | { type: 'Batch'; value: number }
   | { type: 'Omnipool'; value: number }
   | { type: 'XcmExchange'; value: number }
-  | { type: 'Xcm'; value: [FixedBytes<32>, number] };
+  | { type: 'Xcm'; value: [FixedBytes<32>, number] }
+  | { type: 'Liquidation'; value: number };
 
 /**
  * The `Event` enum of this pallet
@@ -20549,7 +20391,11 @@ export type PalletLiquidationError =
    * The `pool` provided to `liquidate_with_pool` is not the pool this liquidation
    * would execute against.
    **/
-  | 'PoolAddressMismatch';
+  | 'PoolAddressMismatch'
+  /**
+   * The execution context stack was not as left by the collateral sale.
+   **/
+  | 'UnbalancedExecutionContext';
 
 export type PalletHsmCollateralInfo = {
   poolId: number;
@@ -21450,99 +21296,6 @@ export type PalletLiquidityMiningDepositData002 = {
  * The `Error` enum of this pallet.
  **/
 export type PalletRelaychainInfoError = null;
-
-/**
- * The `Error` enum of this pallet.
- **/
-export type PalletDcaError =
-  /**
-   * Schedule not exist
-   **/
-  | 'ScheduleNotFound'
-  /**
-   * The min trade amount is not reached
-   **/
-  | 'MinTradeAmountNotReached'
-  /**
-   * Forbidden as the user is not the owner of the schedule
-   **/
-  | 'Forbidden'
-  /**
-   * The next execution block number is not in the future
-   **/
-  | 'BlockNumberIsNotInFuture'
-  /**
-   * Price is unstable as price change from oracle data is bigger than max allowed
-   **/
-  | 'PriceUnstable'
-  /**
-   * Order was randomly rescheduled to next block
-   **/
-  | 'Bumped'
-  /**
-   * Error occurred when calculating price
-   **/
-  | 'CalculatingPriceError'
-  /**
-   * The total amount to be reserved is smaller than min budget
-   **/
-  | 'TotalAmountIsSmallerThanMinBudget'
-  /**
-   * The budget is too low for executing at least two orders
-   **/
-  | 'BudgetTooLow'
-  /**
-   * There is no free block found to plan DCA execution
-   **/
-  | 'NoFreeBlockFound'
-  /**
-   * The DCA schedule has been manually terminated
-   **/
-  | 'ManuallyTerminated'
-  /**
-   * Max number of retries reached for schedule
-   **/
-  | 'MaxRetryReached'
-  /**
-   * Absolutely trade limit reached, leading to retry
-   **/
-  | 'TradeLimitReached'
-  /**
-   * Slippage limit calculated from oracle is reached, leading to retry
-   **/
-  | 'SlippageLimitReached'
-  /**
-   * No parent hash has been found from relay chain
-   **/
-  | 'NoParentHashFound'
-  /**
-   * Error that should not really happen only in case of invalid state of the schedule storage entries
-   **/
-  | 'InvalidState'
-  /**
-   * Period should be longer than 5 blocks
-   **/
-  | 'PeriodTooShort'
-  /**
-   * Stability threshold cannot be higher than `MaxConfigurablePriceDifferenceBetweenBlock`
-   **/
-  | 'StabilityThresholdTooHigh'
-  /**
-   * User still has active DCA schedules and cannot unlock reserves
-   **/
-  | 'HasActiveSchedules'
-  /**
-   * No reserves are locked for the user for the given asset
-   **/
-  | 'NoReservesLocked'
-  /**
-   * Buy orders can no longer be scheduled. Existing buy schedules keep executing.
-   **/
-  | 'NoLongerSupported'
-  /**
-   * Schedules cannot be created while they are being migrated to DCA intents
-   **/
-  | 'MigrationInProgress';
 
 export type PalletSchedulerScheduled = {
   maybeId?: FixedBytes<32> | undefined;
@@ -22518,7 +22271,6 @@ export type HydradxRuntimeRuntimeError =
   | { pallet: 'XykLiquidityMining'; palletError: PalletXykLiquidityMiningError }
   | { pallet: 'XykWarehouseLM'; palletError: PalletLiquidityMiningError }
   | { pallet: 'RelayChainInfo'; palletError: PalletRelaychainInfoError }
-  | { pallet: 'Dca'; palletError: PalletDcaError }
   | { pallet: 'Scheduler'; palletError: PalletSchedulerError }
   | { pallet: 'ParachainSystem'; palletError: CumulusPalletParachainSystemError }
   | { pallet: 'PolkadotXcm'; palletError: PalletXcmError }

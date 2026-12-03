@@ -12,6 +12,7 @@ import type {
   FixedBytes,
   FixedU128,
   Permill,
+  Percent,
   Perquintill,
   Perbill,
 } from 'dedot/codecs';
@@ -56,8 +57,6 @@ import type {
   OrmlVestingVestingSchedule,
   EthereumLog,
   PalletXykAssetPair,
-  PalletDcaOrder,
-  PalletDcaCancelReason,
   SpWeightsWeightV2Weight,
   StagingXcmV5TraitsOutcome,
   StagingXcmV5Location,
@@ -1737,6 +1736,11 @@ export interface ChainEvents extends GenericChainEvents {
      * Slip fee configuration was updated.
      **/
     SlipFeeSet: GenericPalletEvent<'Omnipool', 'SlipFeeSet', { slipFee?: PalletOmnipoolSlipFeeConfig | undefined }>;
+
+    /**
+     * Slip fee level of an asset was updated.
+     **/
+    AssetSlipFeeLevelSet: GenericPalletEvent<'Omnipool', 'AssetSlipFeeLevelSet', { assetId: number; level: Percent }>;
 
     /**
      * Generic pallet event
@@ -3725,91 +3729,6 @@ export interface ChainEvents extends GenericChainEvents {
       'CurrentBlockNumbers',
       { parachainBlockNumber: number; relaychainBlockNumber: number }
     >;
-
-    /**
-     * Generic pallet event
-     **/
-    [prop: string]: GenericPalletEvent;
-  };
-  /**
-   * Pallet `DCA`'s events
-   **/
-  dca: {
-    /**
-     * The DCA execution is started
-     **/
-    ExecutionStarted: GenericPalletEvent<'DCA', 'ExecutionStarted', { id: number; block: number }>;
-
-    /**
-     * The DCA is scheduled for next execution
-     **/
-    Scheduled: GenericPalletEvent<
-      'DCA',
-      'Scheduled',
-      { id: number; who: AccountId32; period: number; totalAmount: bigint; order: PalletDcaOrder }
-    >;
-
-    /**
-     * The DCA is planned for blocknumber
-     **/
-    ExecutionPlanned: GenericPalletEvent<'DCA', 'ExecutionPlanned', { id: number; who: AccountId32; block: number }>;
-
-    /**
-     * The DCA trade is successfully executed
-     **/
-    TradeExecuted: GenericPalletEvent<
-      'DCA',
-      'TradeExecuted',
-      { id: number; who: AccountId32; amountIn: bigint; amountOut: bigint }
-    >;
-
-    /**
-     * The DCA trade execution is failed
-     **/
-    TradeFailed: GenericPalletEvent<'DCA', 'TradeFailed', { id: number; who: AccountId32; error: DispatchError }>;
-
-    /**
-     * The DCA is terminated and completely removed from the chain
-     **/
-    Terminated: GenericPalletEvent<'DCA', 'Terminated', { id: number; who: AccountId32; error: DispatchError }>;
-
-    /**
-     * The DCA is completed and completely removed from the chain
-     **/
-    Completed: GenericPalletEvent<'DCA', 'Completed', { id: number; who: AccountId32 }>;
-
-    /**
-     * Randomness generation failed possibly coming from missing data about relay chain
-     **/
-    RandomnessGenerationFailed: GenericPalletEvent<
-      'DCA',
-      'RandomnessGenerationFailed',
-      { block: number; error: DispatchError }
-    >;
-
-    /**
-     * DCA reserve for the given asset have been unlocked for a user
-     **/
-    ReserveUnlocked: GenericPalletEvent<'DCA', 'ReserveUnlocked', { who: AccountId32; assetId: number }>;
-
-    /**
-     * The DCA schedule has been converted into a DCA intent
-     **/
-    Migrated: GenericPalletEvent<'DCA', 'Migrated', { id: number; who: AccountId32; intentId: bigint }>;
-
-    /**
-     * The DCA schedule has been cancelled by the migration and its reserve refunded
-     **/
-    MigrationCancelled: GenericPalletEvent<
-      'DCA',
-      'MigrationCancelled',
-      { id: number; who: AccountId32; asset: number; refunded: bigint; reason: PalletDcaCancelReason }
-    >;
-
-    /**
-     * The migration switch has been flipped
-     **/
-    MigrationEnabledSet: GenericPalletEvent<'DCA', 'MigrationEnabledSet', { enabled: boolean }>;
 
     /**
      * Generic pallet event

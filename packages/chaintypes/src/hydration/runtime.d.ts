@@ -1005,6 +1005,13 @@ export interface RuntimeApis extends GenericRuntimeApis {
     liquidityState: GenericRuntimeApiMethod<() => Promise<PalletIceRuntimeApiLiquidityState>>;
 
     /**
+     * Base (asset fee, protocol fee) of every Omnipool asset; liquidation sales pay these.
+     *
+     * @callname: LiquidityStateApi_omnipool_base_fees
+     **/
+    omnipoolBaseFees: GenericRuntimeApiMethod<() => Promise<Array<[number, [Permill, Permill]]>>>;
+
+    /**
      * Generic runtime api call
      **/
     [method: string]: GenericRuntimeApiMethod;

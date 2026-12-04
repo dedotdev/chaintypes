@@ -258,7 +258,7 @@ export interface ChainErrors extends GenericChainErrors {
     TooManyHolds: GenericPalletError;
 
     /**
-     * Number of freezes exceed `MaxFreezes`.
+     * Number of freezes exceed `VariantCountOf<T::RuntimeFreezeReason>`.
      **/
     TooManyFreezes: GenericPalletError;
 
@@ -514,6 +514,11 @@ export interface ChainErrors extends GenericChainErrors {
      * The message is too big.
      **/
     TooBig: GenericPalletError;
+
+    /**
+     * The page couldn't be processed, but it should be retried.
+     **/
+    RetryPage: GenericPalletError;
 
     /**
      * Generic pallet error
@@ -2544,6 +2549,12 @@ export interface ChainErrors extends GenericChainErrors {
     PendingDepositCleanup: GenericPalletError;
 
     /**
+     * `seal_terminate` was invoked on an EIP-7702 delegated EOA. Delegated accounts
+     * cannot be torn down via the contract-termination path.
+     **/
+    CannotTerminateDelegatedAccount: GenericPalletError;
+
+    /**
      * The logs of the ethereum transaction would exceed
      * [`limits::MAX_RECEIPT_LOGS_BYTES`] in its receipt.
      **/
@@ -3238,6 +3249,11 @@ export interface ChainErrors extends GenericChainErrors {
      * Cannot set [`ChillInactiveThreshold`] to the provided value.
      **/
     InvalidChillInactiveThreshold: GenericPalletError;
+
+    /**
+     * `chill_inactive` is disabled, as [`ChillInactiveThreshold`] is not set.
+     **/
+    ChillInactiveDisabled: GenericPalletError;
 
     /**
      * Generic pallet error

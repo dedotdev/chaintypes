@@ -32,6 +32,7 @@ import type {
   CumulusPrimitivesParachainInherentMessageQueueChain,
   PolkadotParachainPrimitivesPrimitivesId,
   CumulusPalletParachainSystemParachainInherentInboundMessageId,
+  CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId,
   PolkadotCorePrimitivesOutboundHrmpMessage,
   CumulusPalletParachainSystemPoVMessages,
   PalletMigrationsMigrationCursor,
@@ -39,7 +40,7 @@ import type {
   PalletBalancesBalanceLock,
   PalletBalancesReserveData,
   FrameSupportTokensMiscIdAmount,
-  FrameSupportTokensMiscIdAmount002,
+  FrameSupportTokensMiscIdAmountRuntimeFreezeReason,
   PalletTransactionPaymentReleases,
   FrameSupportStorageNoDrop,
   PalletCollatorSelectionCandidateInfo,
@@ -461,10 +462,10 @@ export interface ChainStorage extends GenericChainStorage {
      *
      * We need to keep track of this to filter the messages that have been already processed.
      *
-     * @param {Callback<CumulusPalletParachainSystemParachainInherentInboundMessageId | undefined> =} callback
+     * @param {Callback<CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId | undefined> =} callback
      **/
     lastProcessedHrmpMessage: GenericStorageQuery<
-      () => CumulusPalletParachainSystemParachainInherentInboundMessageId | undefined
+      () => CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId | undefined
     >;
 
     /**
@@ -718,9 +719,12 @@ export interface ChainStorage extends GenericChainStorage {
      * Freeze locks on account balances.
      *
      * @param {AccountId32Like} arg
-     * @param {Callback<Array<FrameSupportTokensMiscIdAmount002>> =} callback
+     * @param {Callback<Array<FrameSupportTokensMiscIdAmountRuntimeFreezeReason>> =} callback
      **/
-    freezes: GenericStorageQuery<(arg: AccountId32Like) => Array<FrameSupportTokensMiscIdAmount002>, AccountId32>;
+    freezes: GenericStorageQuery<
+      (arg: AccountId32Like) => Array<FrameSupportTokensMiscIdAmountRuntimeFreezeReason>,
+      AccountId32
+    >;
 
     /**
      * Generic pallet storage query

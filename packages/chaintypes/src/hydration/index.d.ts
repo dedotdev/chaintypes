@@ -6,7 +6,7 @@ import type {
   FrameSystemEventRecord,
   HydradxRuntimeRuntimeCall,
   SpRuntimeMultiSignature,
-  FrameSystemExtensionsCheckNonZeroSender,
+  HydradxRuntimeCheckNonzeroSenderCheckNonZeroSender,
   FrameSystemExtensionsCheckSpecVersion,
   FrameSystemExtensionsCheckTxVersion,
   FrameSystemExtensionsCheckGenesis,
@@ -33,7 +33,7 @@ interface ChainKnownTypes extends GenericChainKnownTypes {
   Signature: SpRuntimeMultiSignature;
   RuntimeCall: HydradxRuntimeRuntimeCall;
   Extra: [
-    FrameSystemExtensionsCheckNonZeroSender,
+    HydradxRuntimeCheckNonzeroSenderCheckNonZeroSender,
     FrameSystemExtensionsCheckSpecVersion,
     FrameSystemExtensionsCheckTxVersion,
     FrameSystemExtensionsCheckGenesis,
@@ -51,7 +51,7 @@ interface ChainKnownTypes extends GenericChainKnownTypes {
 
 /**
  * @name: HydrationApi
- * @specVersion: 462
+ * @specVersion: 463
  **/
 export interface HydrationApi extends GenericSubstrateApi {
   rpc: ChainJsonRpcApis;

@@ -6,10 +6,10 @@ import type {
   BytesLike,
   Header,
   MultiAddress,
+  FixedBytes,
   AccountId32,
   MultiAddressLike,
   AccountId32Like,
-  FixedBytes,
   FixedArray,
   Data,
   Era,
@@ -483,9 +483,21 @@ export type PalletBalancesCall =
   /**
    * Unreserve some balance from a user by force.
    *
+   * Only acts on the part of the reserved balance that does not back a hold or a named
+   * reserve.
+   *
    * Can only be called by ROOT.
    **/
   | { name: 'ForceUnreserve'; params: { who: MultiAddress; amount: bigint } }
+  /**
+   * Unreserve some balance of the named reserve `id` from a user by force.
+   *
+   * Only acts on that named reserve, and never on the part of the reserved balance that
+   * backs a hold.
+   *
+   * Can only be called by ROOT.
+   **/
+  | { name: 'ForceUnreserveNamed'; params: { id: FixedBytes<8>; who: MultiAddress; amount: bigint } }
   /**
    * Upgrade a specified account.
    *
@@ -568,9 +580,21 @@ export type PalletBalancesCallLike =
   /**
    * Unreserve some balance from a user by force.
    *
+   * Only acts on the part of the reserved balance that does not back a hold or a named
+   * reserve.
+   *
    * Can only be called by ROOT.
    **/
   | { name: 'ForceUnreserve'; params: { who: MultiAddressLike; amount: bigint } }
+  /**
+   * Unreserve some balance of the named reserve `id` from a user by force.
+   *
+   * Only acts on that named reserve, and never on the part of the reserved balance that
+   * backs a hold.
+   *
+   * Can only be called by ROOT.
+   **/
+  | { name: 'ForceUnreserveNamed'; params: { id: FixedBytes<8>; who: MultiAddressLike; amount: bigint } }
   /**
    * Upgrade a specified account.
    *
@@ -5322,6 +5346,13 @@ export type CumulusPrimitivesParachainInherentMessageQueueChain = H256;
 
 export type CumulusPalletParachainSystemParachainInherentInboundMessageId = { sentAt: number; reverseIdx: number };
 
+export type CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId =
+  | { type: 'Generic'; value: CumulusPalletParachainSystemParachainInherentInboundMessageId }
+  | {
+      type: 'Specific';
+      value: { sentAt: number; sender: PolkadotParachainPrimitivesPrimitivesId; reverseIdx: number };
+    };
+
 export type PolkadotCorePrimitivesOutboundHrmpMessage = {
   recipient: PolkadotParachainPrimitivesPrimitivesId;
   data: Bytes;
@@ -5398,7 +5429,12 @@ export type PalletBalancesReserveData = { id: FixedBytes<8>; amount: bigint };
 
 export type FrameSupportTokensMiscIdAmount = { id: PeopleKusamaRuntimeRuntimeHoldReason; amount: bigint };
 
-export type FrameSupportTokensMiscIdAmount002 = { id: []; amount: bigint };
+export type FrameSupportTokensMiscIdAmountRuntimeFreezeReason = {
+  id: PeopleKusamaRuntimeRuntimeFreezeReason;
+  amount: bigint;
+};
+
+export type PeopleKusamaRuntimeRuntimeFreezeReason = null;
 
 /**
  * The `Error` enum of this pallet.
@@ -5441,7 +5477,7 @@ export type PalletBalancesError =
    **/
   | 'TooManyHolds'
   /**
-   * Number of freezes exceed `MaxFreezes`.
+   * Number of freezes exceed `VariantCountOf<T::RuntimeFreezeReason>`.
    **/
   | 'TooManyFreezes'
   /**
@@ -5610,7 +5646,11 @@ export type CumulusPalletXcmpQueueError =
   /**
    * The message is too big.
    **/
-  | 'TooBig';
+  | 'TooBig'
+  /**
+   * The page couldn't be processed, but it should be retried.
+   **/
+  | 'RetryPage';
 
 export type PalletXcmQueryStatus =
   | {
@@ -6184,7 +6224,10 @@ export type SpRuntimeTransactionValidityInvalidTransaction =
   | { type: 'MandatoryValidation' }
   | { type: 'BadSigner' }
   | { type: 'IndeterminateImplicit' }
-  | { type: 'UnknownOrigin' };
+  | { type: 'UnknownOrigin' }
+  | { type: 'Module'; value: SpRuntimeModuleInvalidity };
+
+export type SpRuntimeModuleInvalidity = { index: number; error: number };
 
 export type SpRuntimeTransactionValidityUnknownTransaction =
   | { type: 'CannotLookup' }

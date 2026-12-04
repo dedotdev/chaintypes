@@ -14269,7 +14269,7 @@ export type PalletFeeProcessorCallLike =
    **/
   { name: 'Convert'; params: { assetId: number } };
 
-export type FrameSystemExtensionsCheckNonZeroSender = {};
+export type HydradxRuntimeCheckNonzeroSenderCheckNonZeroSender = {};
 
 export type FrameSystemExtensionsCheckSpecVersion = {};
 
@@ -18044,7 +18044,7 @@ export type SpRuntimeBlock = { header: Header; extrinsics: Array<FpSelfContained
 export type FpSelfContainedUncheckedExtrinsic = UncheckedExtrinsic;
 
 export type CumulusPalletWeightReclaimStorageWeightReclaim = [
-  FrameSystemExtensionsCheckNonZeroSender,
+  HydradxRuntimeCheckNonzeroSenderCheckNonZeroSender,
   FrameSystemExtensionsCheckSpecVersion,
   FrameSystemExtensionsCheckTxVersion,
   FrameSystemExtensionsCheckGenesis,

@@ -165,7 +165,7 @@ export interface ChainErrors extends GenericChainErrors {
     TooManyHolds: GenericPalletError;
 
     /**
-     * Number of freezes exceed `MaxFreezes`.
+     * Number of freezes exceed `VariantCountOf<T::RuntimeFreezeReason>`.
      **/
     TooManyFreezes: GenericPalletError;
 
@@ -340,6 +340,11 @@ export interface ChainErrors extends GenericChainErrors {
      * The message is too big.
      **/
     TooBig: GenericPalletError;
+
+    /**
+     * The page couldn't be processed, but it should be retried.
+     **/
+    RetryPage: GenericPalletError;
 
     /**
      * Generic pallet error

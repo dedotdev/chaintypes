@@ -671,7 +671,8 @@ export type PalletSchedulerCall =
    * original task's configuration, but will have a lower value for `remaining` than the
    * original `total_retries`.
    *
-   * This call **cannot** be used to set a retry configuration for a named task.
+   * This call **cannot** be used to set a retry configuration for a named task; it fails
+   * with [`Error::Named`]. Use [`Pallet::set_retry_named`] for those.
    **/
   | { name: 'SetRetry'; params: { task: [number, number]; retries: number; period: number } }
   /**
@@ -693,6 +694,10 @@ export type PalletSchedulerCall =
   | { name: 'SetRetryNamed'; params: { id: FixedBytes<32>; retries: number; period: number } }
   /**
    * Removes the retry configuration of a task.
+   *
+   * Unlike [`Pallet::set_retry`], this accepts named tasks too: dropping a retry
+   * configuration is always safe, and configurations left by older runtimes still need a
+   * way out. The `RetryCancelled` event therefore carries `id: None` even for a named task.
    **/
   | { name: 'CancelRetry'; params: { task: [number, number] } }
   /**
@@ -776,7 +781,8 @@ export type PalletSchedulerCallLike =
    * original task's configuration, but will have a lower value for `remaining` than the
    * original `total_retries`.
    *
-   * This call **cannot** be used to set a retry configuration for a named task.
+   * This call **cannot** be used to set a retry configuration for a named task; it fails
+   * with [`Error::Named`]. Use [`Pallet::set_retry_named`] for those.
    **/
   | { name: 'SetRetry'; params: { task: [number, number]; retries: number; period: number } }
   /**
@@ -798,6 +804,10 @@ export type PalletSchedulerCallLike =
   | { name: 'SetRetryNamed'; params: { id: FixedBytes<32>; retries: number; period: number } }
   /**
    * Removes the retry configuration of a task.
+   *
+   * Unlike [`Pallet::set_retry`], this accepts named tasks too: dropping a retry
+   * configuration is always safe, and configurations left by older runtimes still need a
+   * way out. The `RetryCancelled` event therefore carries `id: None` even for a named task.
    **/
   | { name: 'CancelRetry'; params: { task: [number, number] } }
   /**
@@ -986,9 +996,21 @@ export type PalletBalancesCall =
   /**
    * Unreserve some balance from a user by force.
    *
+   * Only acts on the part of the reserved balance that does not back a hold or a named
+   * reserve.
+   *
    * Can only be called by ROOT.
    **/
   | { name: 'ForceUnreserve'; params: { who: MultiAddress; amount: bigint } }
+  /**
+   * Unreserve some balance of the named reserve `id` from a user by force.
+   *
+   * Only acts on that named reserve, and never on the part of the reserved balance that
+   * backs a hold.
+   *
+   * Can only be called by ROOT.
+   **/
+  | { name: 'ForceUnreserveNamed'; params: { id: FixedBytes<8>; who: MultiAddress; amount: bigint } }
   /**
    * Upgrade a specified account.
    *
@@ -1071,9 +1093,21 @@ export type PalletBalancesCallLike =
   /**
    * Unreserve some balance from a user by force.
    *
+   * Only acts on the part of the reserved balance that does not back a hold or a named
+   * reserve.
+   *
    * Can only be called by ROOT.
    **/
   | { name: 'ForceUnreserve'; params: { who: MultiAddressLike; amount: bigint } }
+  /**
+   * Unreserve some balance of the named reserve `id` from a user by force.
+   *
+   * Only acts on that named reserve, and never on the part of the reserved balance that
+   * backs a hold.
+   *
+   * Can only be called by ROOT.
+   **/
+  | { name: 'ForceUnreserveNamed'; params: { id: FixedBytes<8>; who: MultiAddressLike; amount: bigint } }
   /**
    * Upgrade a specified account.
    *
@@ -9681,6 +9715,10 @@ export type PalletNftFractionalizationCall =
   /**
    * Burn the total issuance of the fungible asset and return (unlock) the locked NFT.
    *
+   * The asset is destroyed as well, unless it still has asset accounts -- from `touch` --
+   * or approvals, or the asset registry refuses, in which case anyone can finish the
+   * destruction later.
+   *
    * The dispatch origin for this call must be Signed.
    *
    * `Deposit` funds will be returned to `asset_creator`.
@@ -9730,6 +9768,10 @@ export type PalletNftFractionalizationCallLike =
     }
   /**
    * Burn the total issuance of the fungible asset and return (unlock) the locked NFT.
+   *
+   * The asset is destroyed as well, unless it still has asset accounts -- from `touch` --
+   * or approvals, or the asset registry refuses, in which case anyone can finish the
+   * destruction later.
    *
    * The dispatch origin for this call must be Signed.
    *
@@ -11949,8 +11991,8 @@ export type PalletReviveCall =
    * * `transaction_encoded`: The RLP encoding of the signed Ethereum transaction,
    * represented as [crate::evm::TransactionSigned], provided by the Ethereum wallet. This
    * is used for building the Ethereum transaction root.
-   * * effective_gas_price: the price of a unit of gas
-   * * encoded len: the byte code size of the `eth_transact` extrinsic
+   * * `effective_gas_price`: the price of a unit of gas
+   * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
    *
    * Calling this dispatchable ensures that the origin's nonce is bumped only once,
    * via the `CheckNonce` transaction extension. In contrast, [`Self::instantiate_with_code`]
@@ -11985,8 +12027,9 @@ export type PalletReviveCall =
    * * `transaction_encoded`: The RLP encoding of the signed Ethereum transaction,
    * represented as [crate::evm::TransactionSigned], provided by the Ethereum wallet. This
    * is used for building the Ethereum transaction root.
-   * * effective_gas_price: the price of a unit of gas
-   * * encoded len: the byte code size of the `eth_transact` extrinsic
+   * * `effective_gas_price`: the price of a unit of gas
+   * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
+   * * `authorization_list`: EIP-7702 authorization tuples to process before execution
    **/
   | {
       name: 'EthCall';
@@ -11999,6 +12042,7 @@ export type PalletReviveCall =
         transactionEncoded: Bytes;
         effectiveGasPrice: U256;
         encodedLen: number;
+        authorizationList: Array<PalletReviveEvmApiTransactionAuthorizationListEntry>;
       };
     }
   /**
@@ -12201,8 +12245,8 @@ export type PalletReviveCallLike =
    * * `transaction_encoded`: The RLP encoding of the signed Ethereum transaction,
    * represented as [crate::evm::TransactionSigned], provided by the Ethereum wallet. This
    * is used for building the Ethereum transaction root.
-   * * effective_gas_price: the price of a unit of gas
-   * * encoded len: the byte code size of the `eth_transact` extrinsic
+   * * `effective_gas_price`: the price of a unit of gas
+   * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
    *
    * Calling this dispatchable ensures that the origin's nonce is bumped only once,
    * via the `CheckNonce` transaction extension. In contrast, [`Self::instantiate_with_code`]
@@ -12237,8 +12281,9 @@ export type PalletReviveCallLike =
    * * `transaction_encoded`: The RLP encoding of the signed Ethereum transaction,
    * represented as [crate::evm::TransactionSigned], provided by the Ethereum wallet. This
    * is used for building the Ethereum transaction root.
-   * * effective_gas_price: the price of a unit of gas
-   * * encoded len: the byte code size of the `eth_transact` extrinsic
+   * * `effective_gas_price`: the price of a unit of gas
+   * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
+   * * `authorization_list`: EIP-7702 authorization tuples to process before execution
    **/
   | {
       name: 'EthCall';
@@ -12251,6 +12296,7 @@ export type PalletReviveCallLike =
         transactionEncoded: BytesLike;
         effectiveGasPrice: U256;
         encodedLen: number;
+        authorizationList: Array<PalletReviveEvmApiTransactionAuthorizationListEntry>;
       };
     }
   /**
@@ -12335,6 +12381,15 @@ export type PalletReviveCallLike =
    * recovery function in case an `AccountId20` was used without creating a mapping first.
    **/
   | { name: 'DispatchAsFallbackAccount'; params: { call: AssetHubKusamaRuntimeRuntimeCallLike } };
+
+export type PalletReviveEvmApiTransactionAuthorizationListEntry = {
+  chainId: U256;
+  address: H160;
+  nonce: U256;
+  yParity: U256;
+  r: U256;
+  s: U256;
+};
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -13866,7 +13921,8 @@ export type PalletStakingAsyncPalletCall =
    * This is checked only upon calling `validate`. Existing validators are not affected.
    * * `chill_inactive_threshold`: The number of eras a validator can remain inactive during
    * the last [`Config::HistoryDepth`] eras before being subject to chilling becuase of
-   * inactivity.
+   * inactivity. The weight of `chill_inactive` with a proof of this length must fit in one
+   * normal extrinsic. When removed, `chill_inactive` is disabled.
    *
    * RuntimeOrigin must be Root to call this function.
    *
@@ -14082,6 +14138,8 @@ export type PalletStakingAsyncPalletCall =
    *
    * This extrinsic can be called by anyone, given that the valid inactivity proof is
    * provided. Inactivity proof is a vector of eras where the given validator was inactive.
+   *
+   * Disabled while [`ChillInactiveThreshold`] is not set.
    *
    * Requirements for the inactivity proof:
    * - The length must be equal to [`ChillInactiveThreshold`].
@@ -14376,7 +14434,8 @@ export type PalletStakingAsyncPalletCallLike =
    * This is checked only upon calling `validate`. Existing validators are not affected.
    * * `chill_inactive_threshold`: The number of eras a validator can remain inactive during
    * the last [`Config::HistoryDepth`] eras before being subject to chilling becuase of
-   * inactivity.
+   * inactivity. The weight of `chill_inactive` with a proof of this length must fit in one
+   * normal extrinsic. When removed, `chill_inactive` is disabled.
    *
    * RuntimeOrigin must be Root to call this function.
    *
@@ -14592,6 +14651,8 @@ export type PalletStakingAsyncPalletCallLike =
    *
    * This extrinsic can be called by anyone, given that the valid inactivity proof is
    * provided. Inactivity proof is a vector of eras where the given validator was inactive.
+   *
+   * Disabled while [`ChillInactiveThreshold`] is not set.
    *
    * Requirements for the inactivity proof:
    * - The length must be equal to [`ChillInactiveThreshold`].
@@ -15299,6 +15360,16 @@ export type PalletReferendaCall =
    **/
   | { name: 'RefundSubmissionDeposit'; params: { index: number } }
   /**
+   * Slash the Submission Deposit for a rejected or timed-out referendum.
+   *
+   * - `origin`: must be `Signed` or `Root`.
+   * - `index`: The index of a rejected or timed-out referendum whose Submission Deposit has
+   * not yet been slashed.
+   *
+   * Emits `DepositSlashed`.
+   **/
+  | { name: 'SlashSubmissionDeposit'; params: { index: number } }
+  /**
    * Set or clear metadata of a referendum.
    *
    * Parameters:
@@ -15398,6 +15469,16 @@ export type PalletReferendaCallLike =
    **/
   | { name: 'RefundSubmissionDeposit'; params: { index: number } }
   /**
+   * Slash the Submission Deposit for a rejected or timed-out referendum.
+   *
+   * - `origin`: must be `Signed` or `Root`.
+   * - `index`: The index of a rejected or timed-out referendum whose Submission Deposit has
+   * not yet been slashed.
+   *
+   * Emits `DepositSlashed`.
+   **/
+  | { name: 'SlashSubmissionDeposit'; params: { index: number } }
+  /**
    * Set or clear metadata of a referendum.
    *
    * Parameters:
@@ -15422,6 +15503,12 @@ export type FrameSupportScheduleDispatchTime = { type: 'At'; value: number } | {
  **/
 export type PalletWhitelistCall =
   | { name: 'WhitelistCall'; params: { callHash: H256 } }
+  /**
+   * Remove a call hash from the whitelist.
+   *
+   * Leaves any live [`DeferredDispatch`] entry in place, so re-whitelisting the hash before
+   * it expires re-enables relayed execution.
+   **/
   | { name: 'RemoveWhitelistedCall'; params: { callHash: H256 } }
   | {
       name: 'DispatchWhitelistedCall';
@@ -15432,6 +15519,12 @@ export type PalletWhitelistCall =
 
 export type PalletWhitelistCallLike =
   | { name: 'WhitelistCall'; params: { callHash: H256 } }
+  /**
+   * Remove a call hash from the whitelist.
+   *
+   * Leaves any live [`DeferredDispatch`] entry in place, so re-whitelisting the hash before
+   * it expires re-enables relayed execution.
+   **/
   | { name: 'RemoveWhitelistedCall'; params: { callHash: H256 } }
   | {
       name: 'DispatchWhitelistedCall';
@@ -19875,6 +19968,14 @@ export type PalletStakingAsyncPalletEvent =
   | {
       name: 'ValidatorIncentiveConfigSet';
       data: { optimumSelfStake: bigint; hardCapSelfStake: bigint; slopeFactor: Perbill };
+    }
+  /**
+   * Points earned for `service` were credited to `era`. `credited` entries were exposed in
+   * `era` and `dropped` entries were not.
+   **/
+  | {
+      name: 'ServicePointsCredited';
+      data: { service: SpStakingServiceKind; era: number; credited: number; dropped: number };
     };
 
 export type PalletStakingAsyncForcing = 'NotForcing' | 'ForceNew' | 'ForceNone' | 'ForceAlways';
@@ -19889,6 +19990,8 @@ export type PalletStakingAsyncPalletUnexpectedKind =
   | { type: 'MissingPayee'; value: { era: number; stash: AccountId32 } }
   | { type: 'ValidatorIncentiveWeightMismatch'; value: { era: number } }
   | { type: 'ValidatorIncentiveTransferFailed'; value: { era: number } };
+
+export type SpStakingServiceKind = 'RelayConsensus' | 'Collation';
 
 /**
  * The `Event` enum of this pallet
@@ -20702,6 +20805,13 @@ export type CumulusPrimitivesParachainInherentMessageQueueChain = H256;
 
 export type CumulusPalletParachainSystemParachainInherentInboundMessageId = { sentAt: number; reverseIdx: number };
 
+export type CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId =
+  | { type: 'Generic'; value: CumulusPalletParachainSystemParachainInherentInboundMessageId }
+  | {
+      type: 'Specific';
+      value: { sentAt: number; sender: PolkadotParachainPrimitivesPrimitivesId; reverseIdx: number };
+    };
+
 export type PolkadotCorePrimitivesOutboundHrmpMessage = {
   recipient: PolkadotParachainPrimitivesPrimitivesId;
   data: Bytes;
@@ -20924,7 +21034,7 @@ export type PalletBalancesError =
    **/
   | 'TooManyHolds'
   /**
-   * Number of freezes exceed `MaxFreezes`.
+   * Number of freezes exceed `VariantCountOf<T::RuntimeFreezeReason>`.
    **/
   | 'TooManyFreezes'
   /**
@@ -21156,7 +21266,11 @@ export type CumulusPalletXcmpQueueError =
   /**
    * The message is too big.
    **/
-  | 'TooBig';
+  | 'TooBig'
+  /**
+   * The page couldn't be processed, but it should be retried.
+   **/
+  | 'RetryPage';
 
 export type PalletXcmQueryStatus =
   | {
@@ -22562,7 +22676,15 @@ export type PalletReviveStorageAccountInfo = { accountType: PalletReviveStorageA
 
 export type PalletReviveStorageAccountType =
   | { type: 'Contract'; value: PalletReviveStorageContractInfo }
-  | { type: 'Eoa' };
+  | { type: 'Eoa' }
+  | {
+      type: 'DelegatedEOA';
+      value: {
+        delegateTarget?: H160 | undefined;
+        contractInfo: PalletReviveStorageContractInfo;
+        payer?: AccountId32 | undefined;
+      };
+    };
 
 export type PalletReviveStorageContractInfo = {
   trieId: Bytes;
@@ -22659,15 +22781,6 @@ export type PalletReviveEvmApiTransactionTransaction7702Unsigned = {
 
 export type PalletReviveEvmApiTransactionAccessListEntry = { address: H160; storageKeys: Array<H256> };
 
-export type PalletReviveEvmApiTransactionAuthorizationListEntry = {
-  chainId: U256;
-  address: H160;
-  nonce: U256;
-  yParity: U256;
-  r: U256;
-  s: U256;
-};
-
 export type PalletReviveEvmApiTransactionTransaction4844Signed = {
   transaction4844Unsigned: PalletReviveEvmApiTransactionTransaction4844Unsigned;
   r: U256;
@@ -22754,6 +22867,11 @@ export type PalletReviveEvmApiBlockWithdrawal = { address: H160; amount: U256; i
 
 export type PalletReviveEvmBlockHashReceiptGasInfo = { gasUsed: U256; effectiveGasPrice: U256 };
 
+export type PalletReviveEvmBlockHashSyntheticTransactionInfo = {
+  gasInfo: PalletReviveEvmBlockHashReceiptGasInfo;
+  logEventIndices: Array<number>;
+};
+
 export type PalletReviveEvmBlockHashReceiptCommittedReceiptLogs = {
   encodedLen: number;
   bloom: FixedBytes<256>;
@@ -22782,6 +22900,13 @@ export type PalletReviveEvmBlockHashHashBuilderIncrementalHashBuilderIR = {
   storedInDatabase: boolean;
   rlpBuf: Bytes;
   index: bigint;
+};
+
+export type PalletReviveEvmBlockHashOutsideFrameLog = {
+  eventIndex: number;
+  contract: H160;
+  topics: Array<H256>;
+  data: Bytes;
 };
 
 export type PalletReviveDebugDebugSettings = {
@@ -23058,6 +23183,11 @@ export type PalletReviveError =
    * queue has not yet drained.
    **/
   | 'PendingDepositCleanup'
+  /**
+   * `seal_terminate` was invoked on an EIP-7702 delegated EOA. Delegated accounts
+   * cannot be torn down via the contract-termination path.
+   **/
+  | 'CannotTerminateDelegatedAccount'
   /**
    * The logs of the ethereum transaction would exceed
    * [`limits::MAX_RECEIPT_LOGS_BYTES`] in its receipt.
@@ -23755,7 +23885,11 @@ export type PalletStakingAsyncPalletError =
   /**
    * Cannot set [`ChillInactiveThreshold`] to the provided value.
    **/
-  | { name: 'InvalidChillInactiveThreshold' };
+  | { name: 'InvalidChillInactiveThreshold' }
+  /**
+   * `chill_inactive` is disabled, as [`ChillInactiveThreshold`] is not set.
+   **/
+  | { name: 'ChillInactiveDisabled' };
 
 export type PalletStakingAsyncPalletInvalidInactivityProofError =
   | 'InvalidLen'
@@ -24390,7 +24524,10 @@ export type SpRuntimeTransactionValidityInvalidTransaction =
   | { type: 'MandatoryValidation' }
   | { type: 'BadSigner' }
   | { type: 'IndeterminateImplicit' }
-  | { type: 'UnknownOrigin' };
+  | { type: 'UnknownOrigin' }
+  | { type: 'Module'; value: SpRuntimeModuleInvalidity };
+
+export type SpRuntimeModuleInvalidity = { index: number; error: number };
 
 export type SpRuntimeTransactionValidityUnknownTransaction =
   | { type: 'CannotLookup' }
@@ -24960,20 +25097,30 @@ export type PalletReviveTypesRuntimeApiPayloadsBlockHashBlockHashVersionedOutput
 
 export type PalletReviveTypesRuntimeApiPayloadsBlockHashBlockHashOutputPayloadV1 = { blockHash?: H256 | undefined };
 
-export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataVersionedInputPayload = {
-  type: 'V1';
-  value: PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataInputPayloadV1;
-};
+export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataVersionedInputPayload =
+  | { type: 'V1'; value: PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataInputPayloadV1 }
+  | { type: 'V2'; value: PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataInputPayloadV2 };
 
 export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataInputPayloadV1 = {};
 
-export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataVersionedOutputPayload = {
-  type: 'V1';
-  value: PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataOutputPayloadV1;
-};
+export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataInputPayloadV2 = {};
+
+export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataVersionedOutputPayload =
+  | { type: 'V1'; value: PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataOutputPayloadV1 }
+  | { type: 'V2'; value: PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataOutputPayloadV2 };
 
 export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataOutputPayloadV1 = {
   receiptData: Array<PalletReviveTypesRuntimeApiTypesReceiptReceiptGasInfoV1>;
+};
+
+export type PalletReviveTypesRuntimeApiPayloadsReceiptDataReceiptDataOutputPayloadV2 = {
+  receiptData: Array<PalletReviveTypesRuntimeApiTypesReceiptReceiptGasInfoV1>;
+  synthetic?: PalletReviveTypesRuntimeApiTypesReceiptSyntheticTransactionV1 | undefined;
+};
+
+export type PalletReviveTypesRuntimeApiTypesReceiptSyntheticTransactionV1 = {
+  gasInfo: PalletReviveTypesRuntimeApiTypesReceiptReceiptGasInfoV1;
+  logEventIndices: Array<number>;
 };
 
 export type PalletReviveTypesRuntimeApiPayloadsBlockGasLimitBlockGasLimitVersionedInputPayload = {

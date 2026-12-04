@@ -54,6 +54,7 @@ import type {
   PalletStakingAsyncValidatorPrefs,
   PalletStakingAsyncForcing,
   PalletStakingAsyncPalletUnexpectedKind,
+  SpStakingServiceKind,
   PolkadotRuntimeCommonImplsVersionedLocatableAsset,
   ParachainsCommonPayVersionedLocatableAccount,
   PalletConvictionVotingVoteAccountVote,
@@ -3993,6 +3994,16 @@ export interface ChainEvents extends GenericChainEvents {
       'Staking',
       'ValidatorIncentiveConfigSet',
       { optimumSelfStake: bigint; hardCapSelfStake: bigint; slopeFactor: Perbill }
+    >;
+
+    /**
+     * Points earned for `service` were credited to `era`. `credited` entries were exposed in
+     * `era` and `dropped` entries were not.
+     **/
+    ServicePointsCredited: GenericPalletEvent<
+      'Staking',
+      'ServicePointsCredited',
+      { service: SpStakingServiceKind; era: number; credited: number; dropped: number }
     >;
 
     /**

@@ -1178,7 +1178,10 @@ export interface RuntimeApis extends GenericRuntimeApis {
      *
      * # Note
      *
-     * Each entry corresponds to the appropriate Ethereum transaction in the current block.
+     * Each entry corresponds to the appropriate Ethereum transaction in the current block. A
+     * block may also carry a synthetic transaction for the logs emitted outside any ethereum
+     * transaction; it has no entry here, and only `eth_receipt_data_versioned` at version 2
+     * or above reports it.
      *
      * @callname: ReviveApi_eth_receipt_data
      *

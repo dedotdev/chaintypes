@@ -533,7 +533,8 @@ export interface ChainTx<
      * original task's configuration, but will have a lower value for `remaining` than the
      * original `total_retries`.
      *
-     * This call **cannot** be used to set a retry configuration for a named task.
+     * This call **cannot** be used to set a retry configuration for a named task; it fails
+     * with [`Error::Named`]. Use [`Pallet::set_retry_named`] for those.
      *
      * @param {[number, number]} task
      * @param {number} retries
@@ -595,6 +596,10 @@ export interface ChainTx<
 
     /**
      * Removes the retry configuration of a task.
+     *
+     * Unlike [`Pallet::set_retry`], this accepts named tasks too: dropping a retry
+     * configuration is always safe, and configurations left by older runtimes still need a
+     * way out. The `RetryCancelled` event therefore carries `id: None` even for a named task.
      *
      * @param {[number, number]} task
      **/
@@ -1192,6 +1197,9 @@ export interface ChainTx<
     /**
      * Unreserve some balance from a user by force.
      *
+     * Only acts on the part of the reserved balance that does not back a hold or a named
+     * reserve.
+     *
      * Can only be called by ROOT.
      *
      * @param {MultiAddressLike} who
@@ -1207,6 +1215,35 @@ export interface ChainTx<
           palletCall: {
             name: 'ForceUnreserve';
             params: { who: MultiAddressLike; amount: bigint };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Unreserve some balance of the named reserve `id` from a user by force.
+     *
+     * Only acts on that named reserve, and never on the part of the reserved balance that
+     * backs a hold.
+     *
+     * Can only be called by ROOT.
+     *
+     * @param {FixedBytes<8>} id
+     * @param {MultiAddressLike} who
+     * @param {bigint} amount
+     **/
+    forceUnreserveNamed: GenericTxCall<
+      (
+        id: FixedBytes<8>,
+        who: MultiAddressLike,
+        amount: bigint,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Balances';
+          palletCall: {
+            name: 'ForceUnreserveNamed';
+            params: { id: FixedBytes<8>; who: MultiAddressLike; amount: bigint };
           };
         },
         ChainKnownTypes
@@ -3157,6 +3194,30 @@ export interface ChainTx<
     >;
 
     /**
+     * Slash the Submission Deposit for a rejected or timed-out referendum.
+     *
+     * - `origin`: must be `Signed` or `Root`.
+     * - `index`: The index of a rejected or timed-out referendum whose Submission Deposit has
+     * not yet been slashed.
+     *
+     * Emits `DepositSlashed`.
+     *
+     * @param {number} index
+     **/
+    slashSubmissionDeposit: GenericTxCall<
+      (index: number) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Referenda';
+          palletCall: {
+            name: 'SlashSubmissionDeposit';
+            params: { index: number };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
      * Set or clear metadata of a referendum.
      *
      * Parameters:
@@ -3211,6 +3272,10 @@ export interface ChainTx<
     >;
 
     /**
+     * Remove a call hash from the whitelist.
+     *
+     * Leaves any live [`DeferredDispatch`] entry in place, so re-whitelisting the hash before
+     * it expires re-enables relayed execution.
      *
      * @param {H256} callHash
      **/
@@ -7715,6 +7780,9 @@ export interface ChainTx<
      * The channel can be opened only after the recipient confirms it and only on a session
      * change.
      *
+     * If the deposit provider answers later, the request is recorded once it does. Until then,
+     * other deposit requests for the sender's side of the channel are refused.
+     *
      * @param {PolkadotParachainPrimitivesPrimitivesId} recipient
      * @param {number} proposedMaxCapacity
      * @param {number} proposedMaxMessageSize
@@ -7744,6 +7812,9 @@ export interface ChainTx<
      * Accept a pending open channel request from the given sender.
      *
      * The channel will be opened only on the next session boundary.
+     *
+     * If the deposit provider answers later, the request is confirmed once it does. Until
+     * then, other deposit requests for the recipient's side of the channel are refused.
      *
      * @param {PolkadotParachainPrimitivesPrimitivesId} sender
      **/
@@ -7900,6 +7971,9 @@ export interface ChainTx<
      *
      * Origin must be the `ChannelManager`.
      *
+     * If the deposit provider answers later, the request is recorded and confirmed once it
+     * does. Until then, other deposit requests for both sides of the channel are refused.
+     *
      * @param {PolkadotParachainPrimitivesPrimitivesId} sender
      * @param {PolkadotParachainPrimitivesPrimitivesId} recipient
      * @param {number} maxCapacity
@@ -7974,6 +8048,9 @@ export interface ChainTx<
      * - `recipient`: A chain, `ParaId`.
      *
      * Any signed origin can call this function.
+     *
+     * If the deposit provider answers later, the deposits are recorded once it does. Until
+     * then, other deposit requests for both sides of the channel are refused.
      *
      * @param {PolkadotParachainPrimitivesPrimitivesId} sender
      * @param {PolkadotParachainPrimitivesPrimitivesId} recipient
@@ -8259,6 +8336,9 @@ export interface ChainTx<
      *
      * The deposit taken can be specified for this registration. Any `ParaId`
      * can be registered, including sub-1000 IDs which are System Parachains.
+     *
+     * Deprecated where registration runs through `pallet-registrar-para`: use its
+     * `force_register` there, since a para registered here is unknown to that pallet.
      *
      * @param {AccountId32Like} who
      * @param {bigint} deposit

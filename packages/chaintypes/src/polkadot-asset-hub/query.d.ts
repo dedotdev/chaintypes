@@ -38,6 +38,7 @@ import type {
   CumulusPrimitivesParachainInherentMessageQueueChain,
   PolkadotParachainPrimitivesPrimitivesId,
   CumulusPalletParachainSystemParachainInherentInboundMessageId,
+  CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId,
   PolkadotCorePrimitivesOutboundHrmpMessage,
   CumulusPalletParachainSystemPoVMessages,
   PalletPreimageOldRequestStatus,
@@ -142,6 +143,7 @@ import type {
   SpStakingPagedExposureMetadata,
   PalletStakingAsyncPalletBoundedExposurePage,
   PalletStakingAsyncEraRewardPoints,
+  SpStakingServiceKind,
   PalletStakingAsyncForcing,
   PalletStakingAsyncSlashingOffenceRecord,
   PalletStakingAsyncUnappliedSlash,
@@ -153,8 +155,10 @@ import type {
   PalletReviveStorageDeletionQueueManager,
   PalletReviveEvmApiBlock,
   PalletReviveEvmBlockHashReceiptGasInfo,
+  PalletReviveEvmBlockHashSyntheticTransactionInfo,
   PalletReviveEvmBlockHashReceiptCommittedReceiptLogs,
   PalletReviveEvmBlockHashBlockBuilderEthereumBlockBuilderIR,
+  PalletReviveEvmBlockHashOutsideFrameLog,
   PalletReviveDebugDebugSettings,
   IndivPalletMembersSubscriberRingCommitmentRecord,
   IndivPalletMembersSubscriberRingPurgeProgress,
@@ -563,10 +567,10 @@ export interface ChainStorage extends GenericChainStorage {
      *
      * We need to keep track of this to filter the messages that have been already processed.
      *
-     * @param {Callback<CumulusPalletParachainSystemParachainInherentInboundMessageId | undefined> =} callback
+     * @param {Callback<CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId | undefined> =} callback
      **/
     lastProcessedHrmpMessage: GenericStorageQuery<
-      () => CumulusPalletParachainSystemParachainInherentInboundMessageId | undefined
+      () => CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId | undefined
     >;
 
     /**
@@ -2538,14 +2542,6 @@ export interface ChainStorage extends GenericChainStorage {
    **/
   childBounties: {
     /**
-     * DEPRECATED: Replaced with `ParentTotalChildBounties` storage item keeping dedicated counts
-     * for each parent bounty. Number of total child bounties. Will be removed in May 2025.
-     *
-     * @param {Callback<number> =} callback
-     **/
-    childBountyCount: GenericStorageQuery<() => number>;
-
-    /**
      * Number of active child bounties per parent bounty.
      * Map of parent bounty index to number of child bounties.
      *
@@ -2586,7 +2582,7 @@ export interface ChainStorage extends GenericChainStorage {
     /**
      * The mapping of the child bounty ids from storage version `V0` to the new `V1` version.
      *
-     * The `V0` ids based on total child bounty count [`ChildBountyCount`]`. The `V1` version ids
+     * The `V0` ids were based on a single total child-bounty count. The `V1` version ids are
      * based on the child bounty count per parent bounty [`ParentTotalChildBounties`].
      * The item intended solely for client convenience and not used in the pallet's core logic.
      *
@@ -2684,7 +2680,7 @@ export interface ChainStorage extends GenericChainStorage {
 
     /**
      * The cumulative child-bounty value for each parent bounty. To be subtracted from the parent
-     * bounty payout when awarding bounty.
+     * bounty payout and refund.
      *
      * Indexed by `parent_bounty_id`.
      *
@@ -3756,10 +3752,29 @@ export interface ChainStorage extends GenericChainStorage {
      * Rewards for the last [`Config::HistoryDepth`] eras.
      * If reward hasn't been set or has been removed then 0 reward is returned.
      *
+     * The same points split by the service that earned them are in [`ErasRewardPointsByService`].
+     * This pot is essentially the _total_ points earned by the validator.
+     *
      * @param {number} arg
      * @param {Callback<PalletStakingAsyncEraRewardPoints> =} callback
      **/
     erasRewardPoints: GenericStorageQuery<(arg: number) => PalletStakingAsyncEraRewardPoints, number>;
+
+    /**
+     * The points of [`ErasRewardPoints`] split by the service that earned them.
+     *
+     * Values are era points as credited, in the same unit as [`ErasRewardPoints`]. A service
+     * measured in other units, such as blocks authored, is converted to points before it is
+     * credited. Written with [`ErasRewardPoints`] and pruned with it. An entry never holds more
+     * than the tally does for the same account.
+     *
+     * @param {[number, SpStakingServiceKind]} arg
+     * @param {Callback<PalletStakingAsyncEraRewardPoints> =} callback
+     **/
+    erasRewardPointsByService: GenericStorageQuery<
+      (arg: [number, SpStakingServiceKind]) => PalletStakingAsyncEraRewardPoints,
+      [number, SpStakingServiceKind]
+    >;
 
     /**
      * The total amount staked for the last [`Config::HistoryDepth`] eras.
@@ -3936,6 +3951,18 @@ export interface ChainStorage extends GenericChainStorage {
     electableStashes: GenericStorageQuery<() => Array<AccountId32>>;
 
     /**
+     * The validators elected for the planned era, kept from the moment its election completes
+     * until the era starts, for [`Config::OnEraStart`].
+     *
+     * Only written when [`OnEraStart::enabled`] is true, and removed at the start of its era
+     * whether or not the hook is still enabled. An era whose election completed before the hook
+     * was enabled has no copy and is not notified.
+     *
+     * @param {Callback<[number, Array<AccountId32>] | undefined> =} callback
+     **/
+    nextEraValidators: GenericStorageQuery<() => [number, Array<AccountId32>] | undefined>;
+
+    /**
      * Tracks the current step of era pruning process for each era being lazily pruned.
      *
      * @param {number} arg
@@ -3947,11 +3974,14 @@ export interface ChainStorage extends GenericChainStorage {
      * The number of eras a validator can remain inactive during the last
      * [`Config::HistoryDepth`] before being subject to chilling because of inactivity.
      *
-     * This must be less than or equal [`Config::HistoryDepth`] and bigger than 1.
+     * This must be less than or equal [`Config::HistoryDepth`] and bigger than 1. The weight of
+     * `chill_inactive` with a proof of this length must fit in one normal extrinsic.
      *
-     * @param {Callback<number> =} callback
+     * If `None`, the default, `chill_inactive` is disabled.
+     *
+     * @param {Callback<number | undefined> =} callback
      **/
-    chillInactiveThreshold: GenericStorageQuery<() => number>;
+    chillInactiveThreshold: GenericStorageQuery<() => number | undefined>;
 
     /**
      * Generic pallet storage query
@@ -4029,8 +4059,12 @@ export interface ChainStorage extends GenericChainStorage {
     deletionQueue: GenericStorageQuery<(arg: number) => PalletReviveStorageDeletionQueueItem | undefined, number>;
 
     /**
-     * A pair of monotonic counters used to track the latest contract marked for deletion
+     * A pair of counters used to track the latest contract marked for deletion
      * and the latest deleted contract in queue.
+     *
+     * Both counters only ever increment, wrapping on overflow. `ContractInfo::new` mixes the
+     * insert counter into the child trie id of every contract it creates, so it must never
+     * decrease or be reset, apart from wrapping.
      *
      * @param {Callback<PalletReviveStorageDeletionQueueManager> =} callback
      **/
@@ -4087,14 +4121,28 @@ export interface ChainStorage extends GenericChainStorage {
     receiptInfoData: GenericStorageQuery<() => Array<PalletReviveEvmBlockHashReceiptGasInfo>>;
 
     /**
+     * What the block committed to its synthetic transaction, if it has one.
+     *
+     * Separate from [`ReceiptInfoData`] rather than a field alongside it, so that item's encoding
+     * is unchanged: a runtime upgrade enacts mid-block, and a runtime API call at the enacting
+     * block reads what the previous runtime wrote.
+     *
+     * @param {Callback<PalletReviveEvmBlockHashSyntheticTransactionInfo | undefined> =} callback
+     **/
+    syntheticReceiptInfo: GenericStorageQuery<() => PalletReviveEvmBlockHashSyntheticTransactionInfo | undefined>;
+
+    /**
      * What the open ethereum transaction has committed to its receipt, see
      * `block_storage::capture_into_receipt`. Taken when the transaction's receipt is built, so it
      * is empty between transactions.
      *
      * Accessed only while a receipt is open, in an ethereum transaction or its dry run. Read on
-     * every log, and written as well until a log overflows the receipt. Read for its overflow
-     * flag at the successful end of every contract frame, see
-     * `block_storage::ensure_receipt_within_limit`.
+     * every log, and written as well until a log overflows the receipt. Read, for its overflow
+     * flag, see `block_storage::ensure_receipt_within_limit`:
+     * - at the successful end of every contract frame;
+     * - after the storage deposits in `bare_call` and a successful `bare_instantiate`;
+     * - after the runtime call dispatched by `eth_substrate_call`;
+     * - after the runtime call dispatched by a dry run.
      *
      * Whitelisted like `frame_system::Events`: accessed this often, yet never in a block's
      * pre-state, so a block pays one absence lookup for it however many logs and frames it holds.
@@ -4121,6 +4169,37 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<[Bytes, Bytes] | undefined> =} callback
      **/
     ethBlockBuilderFirstValues: GenericStorageQuery<() => [Bytes, Bytes] | undefined>;
+
+    /**
+     * Logs emitted during the block outside of any ethereum transaction (e.g. by pallet-assets
+     * balance-change callbacks on non-`eth_transact` paths), in emission order.
+     *
+     * One value grown with `append`, like `frame_system::Events`: buffering a log extends the
+     * encoding in place at the cost of that log's bytes. Written and taken within one block, so
+     * it is never in the pre-state and the proof holds one absence lookup for the key, nothing
+     * per entry. Drained in `on_finalize` and flushed
+     * as a single synthetic transaction receipt, so the logs enter the block's `logs_bloom`,
+     * `receipts_root` and transaction trie.
+     *
+     * Whitelisted like `frame_system::Events` and for the same reason: a block pays that one
+     * lookup however many logs it buffers, so counting it in every producer's benchmark would
+     * bill each mirrored balance change for a database access the block makes once.
+     *
+     * NOTE: unbounded; accumulated across the block and consumed in `on_finalize`.
+     *
+     * @param {Callback<Array<PalletReviveEvmBlockHashOutsideFrameLog>> =} callback
+     **/
+    outsideFrameLogs: GenericStorageQuery<() => Array<PalletReviveEvmBlockHashOutsideFrameLog>>;
+
+    /**
+     * The bytes the logs in [`OutsideFrameLogs`] take up on the synthetic transaction's receipt,
+     * counted like an ethereum transaction's logs against [`limits::MAX_RECEIPT_LOGS_BYTES`].
+     *
+     * Written and taken together with [`OutsideFrameLogs`], and whitelisted for the same reason.
+     *
+     * @param {Callback<number> =} callback
+     **/
+    outsideFrameLogsBytes: GenericStorageQuery<() => number>;
 
     /**
      * Debugging settings that can be configured when DebugEnabled config is true.

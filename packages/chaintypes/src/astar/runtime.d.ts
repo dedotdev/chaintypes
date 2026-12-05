@@ -8,8 +8,8 @@ import type {
   DispatchError,
   Result,
   AccountId32Like,
-  Bytes,
   BytesLike,
+  Bytes,
   H160,
   U256,
   Permill,
@@ -31,8 +31,10 @@ import type {
   PalletTransactionPaymentFeeDetails,
   SpWeightsWeightV2Weight,
   AstarRuntimeRuntimeCallLike,
+  SpSessionRuntimeApiOpaqueGeneratedSessionKeys,
   SpCoreCryptoKeyTypeId,
   CumulusPrimitivesCoreCollationInfo,
+  CumulusPrimitivesCoreRelayProofRequest,
   EvmBackendBasic,
   FpEvmExecutionInfoV2,
   EthereumTransactionEip7702AuthorizationListItem,
@@ -401,9 +403,12 @@ export interface RuntimeApis extends GenericRuntimeApis {
      * Returns the concatenated SCALE encoded public keys.
      *
      * @callname: SessionKeys_generate_session_keys
+     * @param {BytesLike} owner
      * @param {BytesLike | undefined} seed
      **/
-    generateSessionKeys: GenericRuntimeApiMethod<(seed?: BytesLike | undefined) => Promise<Bytes>>;
+    generateSessionKeys: GenericRuntimeApiMethod<
+      (owner: BytesLike, seed?: BytesLike | undefined) => Promise<SpSessionRuntimeApiOpaqueGeneratedSessionKeys>
+    >;
 
     /**
      * Decode the given public session keys.
@@ -452,6 +457,24 @@ export interface RuntimeApis extends GenericRuntimeApis {
      * @callname: RelayParentOffsetApi_relay_parent_offset
      **/
     relayParentOffset: GenericRuntimeApiMethod<() => Promise<number>>;
+
+    /**
+     * Generic runtime api call
+     **/
+    [method: string]: GenericRuntimeApiMethod;
+  };
+  /**
+   * @runtimeapi: KeyToIncludeInRelayProof - 0x075f8cd374350e84
+   **/
+  keyToIncludeInRelayProof: {
+    /**
+     * Returns relay chain storage proof requests.
+     *
+     * The collator will include them in the relay chain proof that is passed alongside the parachain inherent into the runtime.
+     *
+     * @callname: KeyToIncludeInRelayProof_keys_to_prove
+     **/
+    keysToProve: GenericRuntimeApiMethod<() => Promise<CumulusPrimitivesCoreRelayProofRequest>>;
 
     /**
      * Generic runtime api call
@@ -522,6 +545,7 @@ export interface RuntimeApis extends GenericRuntimeApis {
      * @param {boolean} estimate
      * @param {Array<[H160, Array<H256>]> | undefined} access_list
      * @param {Array<EthereumTransactionEip7702AuthorizationListItem> | undefined} authorization_list
+     * @param {Array<[H160, Array<[H256, H256]>]> | undefined} state_override
      **/
     call: GenericRuntimeApiMethod<
       (
@@ -536,6 +560,7 @@ export interface RuntimeApis extends GenericRuntimeApis {
         estimate: boolean,
         accessList?: Array<[H160, Array<H256>]> | undefined,
         authorizationList?: Array<EthereumTransactionEip7702AuthorizationListItem> | undefined,
+        stateOverride?: Array<[H160, Array<[H256, H256]>]> | undefined,
       ) => Promise<Result<FpEvmExecutionInfoV2, DispatchError>>
     >;
 

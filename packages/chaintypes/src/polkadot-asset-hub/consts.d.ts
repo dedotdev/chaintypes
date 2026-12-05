@@ -210,11 +210,6 @@ export interface ChainConsts extends GenericChainConsts {
     maxReserves: number;
 
     /**
-     * The maximum number of individual freeze locks that can exist on an account at any time.
-     **/
-    maxFreezes: number;
-
-    /**
      * Generic pallet constant
      **/
     [name: string]: any;
@@ -1774,6 +1769,16 @@ export interface ChainConsts extends GenericChainConsts {
      * Requirement: `GasScale` must not be 0
      **/
     gasScale: number;
+
+    /**
+     * Maximum number of logs that may be buffered outside any ethereum transaction within a
+     * single block, for the block's synthetic transaction.
+     *
+     * Each log's drain is charged where it is emitted, so this bounds the buffer's size, not
+     * its cost. Zero disables the buffer; a log arriving past a non-zero cap is likewise not
+     * buffered, so the block's bloom omits it while its `ContractEmitted` still stands.
+     **/
+    maxOutsideFrameLogs: number;
 
     /**
      * Generic pallet constant

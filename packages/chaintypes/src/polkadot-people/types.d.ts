@@ -6,11 +6,11 @@ import type {
   BytesLike,
   Header,
   MultiAddress,
+  FixedBytes,
   AccountId32,
   MultiAddressLike,
   AccountId32Like,
   FixedArray,
-  FixedBytes,
   FixedU128,
   Permill,
   Data,
@@ -515,9 +515,21 @@ export type PalletBalancesCall =
   /**
    * Unreserve some balance from a user by force.
    *
+   * Only acts on the part of the reserved balance that does not back a hold or a named
+   * reserve.
+   *
    * Can only be called by ROOT.
    **/
   | { name: 'ForceUnreserve'; params: { who: MultiAddress; amount: bigint } }
+  /**
+   * Unreserve some balance of the named reserve `id` from a user by force.
+   *
+   * Only acts on that named reserve, and never on the part of the reserved balance that
+   * backs a hold.
+   *
+   * Can only be called by ROOT.
+   **/
+  | { name: 'ForceUnreserveNamed'; params: { id: FixedBytes<8>; who: MultiAddress; amount: bigint } }
   /**
    * Upgrade a specified account.
    *
@@ -600,9 +612,21 @@ export type PalletBalancesCallLike =
   /**
    * Unreserve some balance from a user by force.
    *
+   * Only acts on the part of the reserved balance that does not back a hold or a named
+   * reserve.
+   *
    * Can only be called by ROOT.
    **/
   | { name: 'ForceUnreserve'; params: { who: MultiAddressLike; amount: bigint } }
+  /**
+   * Unreserve some balance of the named reserve `id` from a user by force.
+   *
+   * Only acts on that named reserve, and never on the part of the reserved balance that
+   * backs a hold.
+   *
+   * Can only be called by ROOT.
+   **/
+  | { name: 'ForceUnreserveNamed'; params: { id: FixedBytes<8>; who: MultiAddressLike; amount: bigint } }
   /**
    * Upgrade a specified account.
    *
@@ -10167,11 +10191,38 @@ export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageParameters =
   | {
       type: 'InstanceCreationDeposit';
       value: [PeoplePolkadotRuntimeParametersDynamicParamsCoinageInstanceCreationDeposit, bigint | undefined];
+    }
+  | { type: 'MaximumAge'; value: [PeoplePolkadotRuntimeParametersDynamicParamsCoinageMaximumAge, number | undefined] }
+  | {
+      type: 'UnloadTokenAllowancePerTimePeriodForPeople';
+      value: [
+        PeoplePolkadotRuntimeParametersDynamicParamsCoinageUnloadTokenAllowancePerTimePeriodForPeople,
+        bigint | undefined,
+      ];
+    }
+  | {
+      type: 'UnloadTokenAllowancePerTimePeriodForLitePeople';
+      value: [
+        PeoplePolkadotRuntimeParametersDynamicParamsCoinageUnloadTokenAllowancePerTimePeriodForLitePeople,
+        bigint | undefined,
+      ];
+    }
+  | {
+      type: 'MaxFreeUnloadTokensPerTimePeriod';
+      value: [PeoplePolkadotRuntimeParametersDynamicParamsCoinageMaxFreeUnloadTokensPerTimePeriod, number | undefined];
     };
 
 export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageLoadDepositPrice = {};
 
 export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageInstanceCreationDeposit = {};
+
+export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageMaximumAge = {};
+
+export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageUnloadTokenAllowancePerTimePeriodForPeople = {};
+
+export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageUnloadTokenAllowancePerTimePeriodForLitePeople = {};
+
+export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageMaxFreeUnloadTokensPerTimePeriod = {};
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -12632,6 +12683,19 @@ export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageParametersKey =
   | {
       type: 'InstanceCreationDeposit';
       value: PeoplePolkadotRuntimeParametersDynamicParamsCoinageInstanceCreationDeposit;
+    }
+  | { type: 'MaximumAge'; value: PeoplePolkadotRuntimeParametersDynamicParamsCoinageMaximumAge }
+  | {
+      type: 'UnloadTokenAllowancePerTimePeriodForPeople';
+      value: PeoplePolkadotRuntimeParametersDynamicParamsCoinageUnloadTokenAllowancePerTimePeriodForPeople;
+    }
+  | {
+      type: 'UnloadTokenAllowancePerTimePeriodForLitePeople';
+      value: PeoplePolkadotRuntimeParametersDynamicParamsCoinageUnloadTokenAllowancePerTimePeriodForLitePeople;
+    }
+  | {
+      type: 'MaxFreeUnloadTokensPerTimePeriod';
+      value: PeoplePolkadotRuntimeParametersDynamicParamsCoinageMaxFreeUnloadTokensPerTimePeriod;
     };
 
 export type PeoplePolkadotRuntimeParametersRuntimeParametersValue =
@@ -12674,7 +12738,11 @@ export type PeoplePolkadotRuntimeParametersDynamicParamsLitePersonhoodParameters
 
 export type PeoplePolkadotRuntimeParametersDynamicParamsCoinageParametersValue =
   | { type: 'LoadDepositPrice'; value: bigint }
-  | { type: 'InstanceCreationDeposit'; value: bigint };
+  | { type: 'InstanceCreationDeposit'; value: bigint }
+  | { type: 'MaximumAge'; value: number }
+  | { type: 'UnloadTokenAllowancePerTimePeriodForPeople'; value: bigint }
+  | { type: 'UnloadTokenAllowancePerTimePeriodForLitePeople'; value: bigint }
+  | { type: 'MaxFreeUnloadTokensPerTimePeriod'; value: number };
 
 /**
  * The `Event` enum of this pallet
@@ -12856,6 +12924,13 @@ export type CumulusPrimitivesParachainInherentMessageQueueChain = H256;
 
 export type CumulusPalletParachainSystemParachainInherentInboundMessageId = { sentAt: number; reverseIdx: number };
 
+export type CumulusPalletParachainSystemParachainInherentInboundHrmpMessageId =
+  | { type: 'Generic'; value: CumulusPalletParachainSystemParachainInherentInboundMessageId }
+  | {
+      type: 'Specific';
+      value: { sentAt: number; sender: PolkadotParachainPrimitivesPrimitivesId; reverseIdx: number };
+    };
+
 export type PolkadotCorePrimitivesOutboundHrmpMessage = {
   recipient: PolkadotParachainPrimitivesPrimitivesId;
   data: Bytes;
@@ -12939,7 +13014,12 @@ export type PalletBalancesReserveData = { id: FixedBytes<8>; amount: bigint };
 
 export type FrameSupportTokensMiscIdAmount = { id: PeoplePolkadotRuntimeRuntimeHoldReason; amount: bigint };
 
-export type FrameSupportTokensMiscIdAmount002 = { id: []; amount: bigint };
+export type FrameSupportTokensMiscIdAmountRuntimeFreezeReason = {
+  id: PeoplePolkadotRuntimeRuntimeFreezeReason;
+  amount: bigint;
+};
+
+export type PeoplePolkadotRuntimeRuntimeFreezeReason = null;
 
 /**
  * The `Error` enum of this pallet.
@@ -12982,7 +13062,7 @@ export type PalletBalancesError =
    **/
   | 'TooManyHolds'
   /**
-   * Number of freezes exceed `MaxFreezes`.
+   * Number of freezes exceed `VariantCountOf<T::RuntimeFreezeReason>`.
    **/
   | 'TooManyFreezes'
   /**
@@ -13463,7 +13543,11 @@ export type CumulusPalletXcmpQueueError =
   /**
    * The message is too big.
    **/
-  | 'TooBig';
+  | 'TooBig'
+  /**
+   * The page couldn't be processed, but it should be retried.
+   **/
+  | 'RetryPage';
 
 export type PalletXcmQueryStatus =
   | {
@@ -14963,7 +15047,10 @@ export type SpRuntimeTransactionValidityInvalidTransaction =
   | { type: 'MandatoryValidation' }
   | { type: 'BadSigner' }
   | { type: 'IndeterminateImplicit' }
-  | { type: 'UnknownOrigin' };
+  | { type: 'UnknownOrigin' }
+  | { type: 'Module'; value: SpRuntimeModuleInvalidity };
+
+export type SpRuntimeModuleInvalidity = { index: number; error: number };
 
 export type SpRuntimeTransactionValidityUnknownTransaction =
   | { type: 'CannotLookup' }

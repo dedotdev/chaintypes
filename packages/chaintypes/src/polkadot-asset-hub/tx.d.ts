@@ -99,6 +99,7 @@ import type {
   PalletStakingAsyncPalletConfigOpPerbill,
   PalletStakingAsyncPalletConfigOpBool,
   PalletStakingAsyncLedgerUnlockChunk,
+  PalletReviveEvmApiTransactionAuthorizationListEntry,
   IndivSupportRealityRingExponent,
   IndivSupportMembersNotifierSubscriberRingRootUpdatesBatch,
   IndivPalletDotnsGatewayBaseLabel,
@@ -793,7 +794,8 @@ export interface ChainTx<
      * original task's configuration, but will have a lower value for `remaining` than the
      * original `total_retries`.
      *
-     * This call **cannot** be used to set a retry configuration for a named task.
+     * This call **cannot** be used to set a retry configuration for a named task; it fails
+     * with [`Error::Named`]. Use [`Pallet::set_retry_named`] for those.
      *
      * @param {[number, number]} task
      * @param {number} retries
@@ -855,6 +857,10 @@ export interface ChainTx<
 
     /**
      * Removes the retry configuration of a task.
+     *
+     * Unlike [`Pallet::set_retry`], this accepts named tasks too: dropping a retry
+     * configuration is always safe, and configurations left by older runtimes still need a
+     * way out. The `RetryCancelled` event therefore carries `id: None` even for a named task.
      *
      * @param {[number, number]} task
      **/
@@ -1148,6 +1154,9 @@ export interface ChainTx<
     /**
      * Unreserve some balance from a user by force.
      *
+     * Only acts on the part of the reserved balance that does not back a hold or a named
+     * reserve.
+     *
      * Can only be called by ROOT.
      *
      * @param {MultiAddressLike} who
@@ -1163,6 +1172,35 @@ export interface ChainTx<
           palletCall: {
             name: 'ForceUnreserve';
             params: { who: MultiAddressLike; amount: bigint };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Unreserve some balance of the named reserve `id` from a user by force.
+     *
+     * Only acts on that named reserve, and never on the part of the reserved balance that
+     * backs a hold.
+     *
+     * Can only be called by ROOT.
+     *
+     * @param {FixedBytes<8>} id
+     * @param {MultiAddressLike} who
+     * @param {bigint} amount
+     **/
+    forceUnreserveNamed: GenericTxCall<
+      (
+        id: FixedBytes<8>,
+        who: MultiAddressLike,
+        amount: bigint,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Balances';
+          palletCall: {
+            name: 'ForceUnreserveNamed';
+            params: { id: FixedBytes<8>; who: MultiAddressLike; amount: bigint };
           };
         },
         ChainKnownTypes
@@ -11839,6 +11877,30 @@ export interface ChainTx<
     >;
 
     /**
+     * Slash the Submission Deposit for a rejected or timed-out referendum.
+     *
+     * - `origin`: must be `Signed` or `Root`.
+     * - `index`: The index of a rejected or timed-out referendum whose Submission Deposit has
+     * not yet been slashed.
+     *
+     * Emits `DepositSlashed`.
+     *
+     * @param {number} index
+     **/
+    slashSubmissionDeposit: GenericTxCall<
+      (index: number) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Referenda';
+          palletCall: {
+            name: 'SlashSubmissionDeposit';
+            params: { index: number };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
      * Set or clear metadata of a referendum.
      *
      * Parameters:
@@ -11893,6 +11955,10 @@ export interface ChainTx<
     >;
 
     /**
+     * Remove a call hash from the whitelist.
+     *
+     * Leaves any live [`DeferredDispatch`] entry in place, so re-whitelisting the hash before
+     * it expires re-enables relayed execution.
      *
      * @param {H256} callHash
      **/
@@ -15067,7 +15133,8 @@ export interface ChainTx<
      * This is checked only upon calling `validate`. Existing validators are not affected.
      * * `chill_inactive_threshold`: The number of eras a validator can remain inactive during
      * the last [`Config::HistoryDepth`] eras before being subject to chilling becuase of
-     * inactivity.
+     * inactivity. The weight of `chill_inactive` with a proof of this length must fit in one
+     * normal extrinsic. When removed, `chill_inactive` is disabled.
      *
      * RuntimeOrigin must be Root to call this function.
      *
@@ -15499,6 +15566,8 @@ export interface ChainTx<
      * This extrinsic can be called by anyone, given that the valid inactivity proof is
      * provided. Inactivity proof is a vector of eras where the given validator was inactive.
      *
+     * Disabled while [`ChillInactiveThreshold`] is not set.
+     *
      * Requirements for the inactivity proof:
      * - The length must be equal to [`ChillInactiveThreshold`].
      * - It must be sorted in ascending order.
@@ -15734,8 +15803,8 @@ export interface ChainTx<
      * * `transaction_encoded`: The RLP encoding of the signed Ethereum transaction,
      * represented as [crate::evm::TransactionSigned], provided by the Ethereum wallet. This
      * is used for building the Ethereum transaction root.
-     * * effective_gas_price: the price of a unit of gas
-     * * encoded len: the byte code size of the `eth_transact` extrinsic
+     * * `effective_gas_price`: the price of a unit of gas
+     * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
      *
      * Calling this dispatchable ensures that the origin's nonce is bumped only once,
      * via the `CheckNonce` transaction extension. In contrast, [`Self::instantiate_with_code`]
@@ -15797,8 +15866,9 @@ export interface ChainTx<
      * * `transaction_encoded`: The RLP encoding of the signed Ethereum transaction,
      * represented as [crate::evm::TransactionSigned], provided by the Ethereum wallet. This
      * is used for building the Ethereum transaction root.
-     * * effective_gas_price: the price of a unit of gas
-     * * encoded len: the byte code size of the `eth_transact` extrinsic
+     * * `effective_gas_price`: the price of a unit of gas
+     * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
+     * * `authorization_list`: EIP-7702 authorization tuples to process before execution
      *
      * @param {H160} dest
      * @param {U256} value
@@ -15808,6 +15878,7 @@ export interface ChainTx<
      * @param {BytesLike} transactionEncoded
      * @param {U256} effectiveGasPrice
      * @param {number} encodedLen
+     * @param {Array<PalletReviveEvmApiTransactionAuthorizationListEntry>} authorizationList
      **/
     ethCall: GenericTxCall<
       (
@@ -15819,6 +15890,7 @@ export interface ChainTx<
         transactionEncoded: BytesLike,
         effectiveGasPrice: U256,
         encodedLen: number,
+        authorizationList: Array<PalletReviveEvmApiTransactionAuthorizationListEntry>,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Revive';
@@ -15833,6 +15905,7 @@ export interface ChainTx<
               transactionEncoded: BytesLike;
               effectiveGasPrice: U256;
               encodedLen: number;
+              authorizationList: Array<PalletReviveEvmApiTransactionAuthorizationListEntry>;
             };
           };
         },

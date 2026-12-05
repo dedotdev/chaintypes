@@ -1188,6 +1188,26 @@ export interface ChainEvents extends GenericChainEvents {
     ReservesRemoved: GenericPalletEvent<'Assets', 'ReservesRemoved', { assetId: bigint }>;
 
     /**
+     * Some assets were issued as Credit (no owner yet).
+     **/
+    IssuedCredit: GenericPalletEvent<'Assets', 'IssuedCredit', { assetId: bigint; amount: bigint }>;
+
+    /**
+     * Some assets Credit was destroyed.
+     **/
+    BurnedCredit: GenericPalletEvent<'Assets', 'BurnedCredit', { assetId: bigint; amount: bigint }>;
+
+    /**
+     * Some assets were burned and a Debt was created.
+     **/
+    IssuedDebt: GenericPalletEvent<'Assets', 'IssuedDebt', { assetId: bigint; amount: bigint }>;
+
+    /**
+     * Some assets Debt was destroyed (and assets issued).
+     **/
+    BurnedDebt: GenericPalletEvent<'Assets', 'BurnedDebt', { assetId: bigint; amount: bigint }>;
+
+    /**
      * Generic pallet event
      **/
     [prop: string]: GenericPalletEvent;

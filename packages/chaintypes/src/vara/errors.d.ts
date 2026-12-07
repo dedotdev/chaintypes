@@ -550,6 +550,61 @@ export interface ChainErrors extends GenericChainErrors {
     Inconclusive: GenericPalletError;
 
     /**
+     * Native commitment enforcement is unavailable.
+     **/
+    SettlementPolicyUnavailable: GenericPalletError;
+
+    /**
+     * Pre-existing spends must be fully processed before new approvals or activation.
+     **/
+    LegacySpendsOutstanding: GenericPalletError;
+
+    /**
+     * Settlement policy was already activated.
+     **/
+    SettlementPolicyAlreadyActive: GenericPalletError;
+
+    /**
+     * Treasury liquidity cannot cover unpaid commitments and the protected reserve.
+     **/
+    InsufficientLiquidity: GenericPalletError;
+
+    /**
+     * The requested reserve spend exceeds the remaining reserve.
+     **/
+    InsufficientReserve: GenericPalletError;
+
+    /**
+     * Commitments, the reserve, or their sum would overflow.
+     **/
+    CommitmentOverflow: GenericPalletError;
+
+    /**
+     * An unpaid commitment exceeds the tracked total, or the total is missing.
+     **/
+    CommitmentUnderflow: GenericPalletError;
+
+    /**
+     * The spend is not exactly representable by the native settlement asset.
+     **/
+    UnsupportedSettlementAsset: GenericPalletError;
+
+    /**
+     * Native commitments must have a nonzero value.
+     **/
+    ZeroCommitment: GenericPalletError;
+
+    /**
+     * The spend index cannot be incremented.
+     **/
+    SpendIndexExhausted: GenericPalletError;
+
+    /**
+     * Both the initial reserve and a reserve increase must be nonzero.
+     **/
+    ZeroReserve: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;

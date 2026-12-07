@@ -1395,6 +1395,27 @@ export interface ChainStorage extends GenericChainStorage {
     spends: GenericStorageQuery<(arg: number) => PalletTreasurySpendStatus | undefined, number>;
 
     /**
+     * Next spend index to check while establishing that pre-upgrade spends have drained.
+     *
+     * @param {Callback<number> =} callback
+     **/
+    legacySpendCursor: GenericStorageQuery<() => number>;
+
+    /**
+     * Sum of unpaid native spends. Absent until an empty legacy spend map has been verified.
+     *
+     * @param {Callback<bigint | undefined> =} callback
+     **/
+    outstandingCommitments: GenericStorageQuery<() => bigint | undefined>;
+
+    /**
+     * Remaining reserve. Its presence, even at zero, permanently enables liquidity checks.
+     *
+     * @param {Callback<bigint | undefined> =} callback
+     **/
+    settlementReserve: GenericStorageQuery<() => bigint | undefined>;
+
+    /**
      * Generic pallet storage query
      **/
     [storage: string]: GenericStorageQuery;

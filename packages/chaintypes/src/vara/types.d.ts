@@ -506,7 +506,19 @@ export type PalletTreasuryEvent =
    * A spend was processed and removed from the storage. It might have been successfully
    * paid or it may have expired.
    **/
-  | { name: 'SpendProcessed'; data: { index: number } };
+  | { name: 'SpendProcessed'; data: { index: number } }
+  /**
+   * Native commitment and reserve coverage is now enforced.
+   **/
+  | { name: 'SettlementPolicyActivated'; data: { reserve: bigint } }
+  /**
+   * Governance converted protected reserve into a native commitment.
+   **/
+  | { name: 'ReserveSpendApproved'; data: { index: number; amount: bigint; remainingReserve: bigint } }
+  /**
+   * Root assigned additional uncommitted treasury liquidity to the protected reserve.
+   **/
+  | { name: 'ReserveIncreased'; data: { amount: bigint; reserve: bigint } };
 
 /**
  * The `Event` enum of this pallet
@@ -3140,7 +3152,24 @@ export type PalletTreasuryCall =
    *
    * Emits [`Event::AssetSpendVoided`] if successful.
    **/
-  | { name: 'VoidSpend'; params: { index: number } };
+  | { name: 'VoidSpend'; params: { index: number } }
+  /**
+   * Permanently enforce liquid backing for native commitments and the protected reserve.
+   *
+   * Root must specify a nonzero reserve and can activate only after pre-existing spends
+   * have drained and runtime-specific checks have passed. Pilot commitments are not reset.
+   **/
+  | { name: 'ActivateSettlementPolicy'; params: { reserve: bigint } }
+  /**
+   * Convert protected reserve into an ordinary native commitment. Only Root may do this.
+   *
+   * Voiding or expiring the resulting spend releases the commitment, not the reserve.
+   **/
+  | { name: 'SpendFromReserve'; params: { amount: bigint; beneficiary: AccountId32; validFrom?: number | undefined } }
+  /**
+   * Protect additional uncommitted liquidity after activation. Only Root may do this.
+   **/
+  | { name: 'IncreaseReserve'; params: { amount: bigint } };
 
 export type PalletTreasuryCallLike =
   /**
@@ -3281,7 +3310,27 @@ export type PalletTreasuryCallLike =
    *
    * Emits [`Event::AssetSpendVoided`] if successful.
    **/
-  | { name: 'VoidSpend'; params: { index: number } };
+  | { name: 'VoidSpend'; params: { index: number } }
+  /**
+   * Permanently enforce liquid backing for native commitments and the protected reserve.
+   *
+   * Root must specify a nonzero reserve and can activate only after pre-existing spends
+   * have drained and runtime-specific checks have passed. Pilot commitments are not reset.
+   **/
+  | { name: 'ActivateSettlementPolicy'; params: { reserve: bigint } }
+  /**
+   * Convert protected reserve into an ordinary native commitment. Only Root may do this.
+   *
+   * Voiding or expiring the resulting spend releases the commitment, not the reserve.
+   **/
+  | {
+      name: 'SpendFromReserve';
+      params: { amount: bigint; beneficiary: AccountId32Like; validFrom?: number | undefined };
+    }
+  /**
+   * Protect additional uncommitted liquidity after activation. Only Root may do this.
+   **/
+  | { name: 'IncreaseReserve'; params: { amount: bigint } };
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -5026,7 +5075,9 @@ export type VaraRuntimeProxyType =
   | 'Governance'
   | 'Staking'
   | 'IdentityJudgement'
-  | 'CancelProxy';
+  | 'CancelProxy'
+  | 'TreasuryPoolOperator'
+  | 'TreasuryPoolWithdraw';
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -9683,7 +9734,51 @@ export type PalletTreasuryError =
   /**
    * The payment has neither failed nor succeeded yet.
    **/
-  | 'Inconclusive';
+  | 'Inconclusive'
+  /**
+   * Native commitment enforcement is unavailable.
+   **/
+  | 'SettlementPolicyUnavailable'
+  /**
+   * Pre-existing spends must be fully processed before new approvals or activation.
+   **/
+  | 'LegacySpendsOutstanding'
+  /**
+   * Settlement policy was already activated.
+   **/
+  | 'SettlementPolicyAlreadyActive'
+  /**
+   * Treasury liquidity cannot cover unpaid commitments and the protected reserve.
+   **/
+  | 'InsufficientLiquidity'
+  /**
+   * The requested reserve spend exceeds the remaining reserve.
+   **/
+  | 'InsufficientReserve'
+  /**
+   * Commitments, the reserve, or their sum would overflow.
+   **/
+  | 'CommitmentOverflow'
+  /**
+   * An unpaid commitment exceeds the tracked total, or the total is missing.
+   **/
+  | 'CommitmentUnderflow'
+  /**
+   * The spend is not exactly representable by the native settlement asset.
+   **/
+  | 'UnsupportedSettlementAsset'
+  /**
+   * Native commitments must have a nonzero value.
+   **/
+  | 'ZeroCommitment'
+  /**
+   * The spend index cannot be incremented.
+   **/
+  | 'SpendIndexExhausted'
+  /**
+   * Both the initial reserve and a reserve increase must be nonzero.
+   **/
+  | 'ZeroReserve';
 
 export type PalletConvictionVotingVoteVoting =
   | { type: 'Casting'; value: PalletConvictionVotingVoteCasting }

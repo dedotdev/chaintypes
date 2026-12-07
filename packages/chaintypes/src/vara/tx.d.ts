@@ -2547,6 +2547,71 @@ export interface ChainTx<
     >;
 
     /**
+     * Permanently enforce liquid backing for native commitments and the protected reserve.
+     *
+     * Root must specify a nonzero reserve and can activate only after pre-existing spends
+     * have drained and runtime-specific checks have passed. Pilot commitments are not reset.
+     *
+     * @param {bigint} reserve
+     **/
+    activateSettlementPolicy: GenericTxCall<
+      (reserve: bigint) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Treasury';
+          palletCall: {
+            name: 'ActivateSettlementPolicy';
+            params: { reserve: bigint };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Convert protected reserve into an ordinary native commitment. Only Root may do this.
+     *
+     * Voiding or expiring the resulting spend releases the commitment, not the reserve.
+     *
+     * @param {bigint} amount
+     * @param {AccountId32Like} beneficiary
+     * @param {number | undefined} validFrom
+     **/
+    spendFromReserve: GenericTxCall<
+      (
+        amount: bigint,
+        beneficiary: AccountId32Like,
+        validFrom: number | undefined,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Treasury';
+          palletCall: {
+            name: 'SpendFromReserve';
+            params: { amount: bigint; beneficiary: AccountId32Like; validFrom: number | undefined };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Protect additional uncommitted liquidity after activation. Only Root may do this.
+     *
+     * @param {bigint} amount
+     **/
+    increaseReserve: GenericTxCall<
+      (amount: bigint) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'Treasury';
+          palletCall: {
+            name: 'IncreaseReserve';
+            params: { amount: bigint };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
      * Generic pallet tx call
      **/
     [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;

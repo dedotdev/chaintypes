@@ -587,6 +587,25 @@ export interface ChainEvents extends GenericChainEvents {
     SpendProcessed: GenericPalletEvent<'Treasury', 'SpendProcessed', { index: number }>;
 
     /**
+     * Native commitment and reserve coverage is now enforced.
+     **/
+    SettlementPolicyActivated: GenericPalletEvent<'Treasury', 'SettlementPolicyActivated', { reserve: bigint }>;
+
+    /**
+     * Governance converted protected reserve into a native commitment.
+     **/
+    ReserveSpendApproved: GenericPalletEvent<
+      'Treasury',
+      'ReserveSpendApproved',
+      { index: number; amount: bigint; remainingReserve: bigint }
+    >;
+
+    /**
+     * Root assigned additional uncommitted treasury liquidity to the protected reserve.
+     **/
+    ReserveIncreased: GenericPalletEvent<'Treasury', 'ReserveIncreased', { amount: bigint; reserve: bigint }>;
+
+    /**
      * Generic pallet event
      **/
     [prop: string]: GenericPalletEvent;

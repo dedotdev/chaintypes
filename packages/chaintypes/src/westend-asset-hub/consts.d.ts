@@ -13,6 +13,7 @@ import type {
   StagingXcmV5Junctions,
   PalletNftsBitFlagsPalletFeature,
   StagingXcmV5Location,
+  Duration,
   PalletReferendaTrackDetails,
 } from './types.js';
 
@@ -1343,6 +1344,33 @@ export interface ChainConsts extends GenericChainConsts {
      * Maximum number of approved external assets per PSM instance.
      **/
     maxExternals: number;
+
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
+   * Pallet `PriceOracle`'s constants
+   **/
+  priceOracle: {
+    /**
+     * Upper bound on the size of the signer set.
+     **/
+    maxSigners: number;
+
+    /**
+     * Maximum number of cross rates of a pair.
+     **/
+    maxCrossRates: number;
+
+    /**
+     * How far ahead of [`Config::ChainTime`] a report may be signed.
+     *
+     * It covers how far the chain's time can lag behind the clocks of honest signers. It is
+     * also the longest a signer can extend the life of its vote, by dating the report ahead.
+     **/
+    futureTolerance: Duration;
 
     /**
      * Generic pallet constant

@@ -71,6 +71,15 @@ import type {
   PalletReviveEvmApiTransactionAuthorizationListEntry,
   FrameSupportScheduleDispatchTime,
   PalletPsmCircuitBreakerLevel,
+  SpPriceOracleSignedPriceReport,
+  PalletPriceOracleParameters,
+  PalletPriceOraclePause,
+  SpPriceOracleMarketVenueId,
+  PalletPriceOracleRegistryVenue,
+  SpPriceOracleMarketMarketId,
+  PalletPriceOracleRegistryStoredMarket,
+  SpPriceOraclePairId,
+  PalletPriceOraclePairConfig,
   PalletStateTrieMigrationMigrationLimits,
   PalletStateTrieMigrationMigrationTask,
   PalletStateTrieMigrationProgress,
@@ -11056,6 +11065,9 @@ export interface ChainTx<
      * also bumps the nonce after contract instantiation, since it may be invoked multiple
      * times within a batch call transaction.
      *
+     * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+     * the instantiation succeeds.
+     *
      * @param {U256} value
      * @param {SpWeightsWeightV2Weight} weightLimit
      * @param {U256} ethGasLimit
@@ -11115,6 +11127,9 @@ export interface ChainTx<
      * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
      * * `authorization_list`: EIP-7702 authorization tuples to process before execution
      *
+     * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+     * the call succeeds.
+     *
      * @param {H160} dest
      * @param {U256} value
      * @param {SpWeightsWeightV2Weight} weightLimit
@@ -11169,6 +11184,9 @@ export interface ChainTx<
      * * `origin`: Must be an [`Origin::EthTransaction`] origin.
      * * `call`: The Substrate runtime call to execute.
      * * `transaction_encoded`: The RLP encoding of the Ethereum transaction,
+     *
+     * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+     * `call` succeeds.
      *
      * @param {AssetHubWestendRuntimeRuntimeCallLike} call
      * @param {BytesLike} transactionEncoded
@@ -12283,6 +12301,226 @@ export interface ChainTx<
           palletCall: {
             name: 'SetEmergencyAdmin';
             params: { internalAsset: StagingXcmV5Location; newAdmin: AssetHubWestendRuntimeOriginCaller };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Generic pallet tx call
+     **/
+    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
+  };
+  /**
+   * Pallet `PriceOracle`'s transaction calls
+   **/
+  priceOracle: {
+    /**
+     * Process the price reports collected by the block author.
+     *
+     * A report is ignored if its anchor is outside of the accepted window, its signer is
+     * unknown, or its signature is invalid.
+     *
+     * Expired votes are dropped. Each accepted report replaces the signer's votes that have
+     * the same or an earlier anchor. The price of every pair with enough votes is recomputed.
+     *
+     * @param {Array<SpPriceOracleSignedPriceReport>} reports
+     **/
+    processReports: GenericTxCall<
+      (reports: Array<SpPriceOracleSignedPriceReport>) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'ProcessReports';
+            params: { reports: Array<SpPriceOracleSignedPriceReport> };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the parameters. Reports are processed once they are set.
+     *
+     * `max_report_age_ms` and `quorum` must be at least one.
+     *
+     * @param {PalletPriceOracleParameters} params
+     **/
+    setParameters: GenericTxCall<
+      (params: PalletPriceOracleParameters) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'SetParameters';
+            params: { params: PalletPriceOracleParameters };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set what is paused. `None` lifts the pause.
+     *
+     * @param {PalletPriceOraclePause | undefined} pause
+     **/
+    setPause: GenericTxCall<
+      (pause: PalletPriceOraclePause | undefined) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'SetPause';
+            params: { pause: PalletPriceOraclePause | undefined };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Add or update a venue.
+     *
+     * @param {SpPriceOracleMarketVenueId} id
+     * @param {PalletPriceOracleRegistryVenue} venue
+     **/
+    setVenue: GenericTxCall<
+      (
+        id: SpPriceOracleMarketVenueId,
+        venue: PalletPriceOracleRegistryVenue,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'SetVenue';
+            params: { id: SpPriceOracleMarketVenueId; venue: PalletPriceOracleRegistryVenue };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Remove a venue. Fails while any market refers to it.
+     *
+     * @param {SpPriceOracleMarketVenueId} id
+     **/
+    removeVenue: GenericTxCall<
+      (id: SpPriceOracleMarketVenueId) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'RemoveVenue';
+            params: { id: SpPriceOracleMarketVenueId };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Add or update a market. Its venue and pair must be registered.
+     *
+     * @param {SpPriceOracleMarketMarketId} id
+     * @param {PalletPriceOracleRegistryStoredMarket} market
+     **/
+    setMarket: GenericTxCall<
+      (
+        id: SpPriceOracleMarketMarketId,
+        market: PalletPriceOracleRegistryStoredMarket,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'SetMarket';
+            params: { id: SpPriceOracleMarketMarketId; market: PalletPriceOracleRegistryStoredMarket };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Add or update a pair.
+     *
+     * `market_quorum` must be non-zero.
+     *
+     * @param {SpPriceOraclePairId} pair
+     * @param {PalletPriceOraclePairConfig} config
+     **/
+    setPair: GenericTxCall<
+      (
+        pair: SpPriceOraclePairId,
+        config: PalletPriceOraclePairConfig,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'SetPair';
+            params: { pair: SpPriceOraclePairId; config: PalletPriceOraclePairConfig };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Remove a market.
+     *
+     * @param {SpPriceOracleMarketMarketId} id
+     **/
+    removeMarket: GenericTxCall<
+      (id: SpPriceOracleMarketMarketId) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'RemoveMarket';
+            params: { id: SpPriceOracleMarketMarketId };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the cross rates of a pair. An empty list removes them.
+     *
+     * All pairs involved must be registered. A pair used as a `rate` cannot have cross rates
+     * of its own, since such a `rate` is not used when pricing.
+     *
+     * @param {SpPriceOraclePairId} pair
+     * @param {Array<[SpPriceOraclePairId, SpPriceOraclePairId]>} crossRates
+     **/
+    setCrossRates: GenericTxCall<
+      (
+        pair: SpPriceOraclePairId,
+        crossRates: Array<[SpPriceOraclePairId, SpPriceOraclePairId]>,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'SetCrossRates';
+            params: { pair: SpPriceOraclePairId; crossRates: Array<[SpPriceOraclePairId, SpPriceOraclePairId]> };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Remove a pair, along with its cross rates, votes and price.
+     *
+     * The pair must have no markets and not be used in the cross rates of another pair.
+     *
+     * @param {SpPriceOraclePairId} pair
+     **/
+    removePair: GenericTxCall<
+      (pair: SpPriceOraclePairId) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'PriceOracle';
+          palletCall: {
+            name: 'RemovePair';
+            params: { pair: SpPriceOraclePairId };
           };
         },
         ChainKnownTypes

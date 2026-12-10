@@ -314,6 +314,15 @@ export interface ChainConsts extends GenericChainConsts {
     [name: string]: any;
   };
   /**
+   * Pallet `AuthorityDiscovery`'s constants
+   **/
+  authorityDiscovery: {
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
    * Pallet `XcmpQueue`'s constants
    **/
   xcmpQueue: {

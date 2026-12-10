@@ -31,6 +31,7 @@ import type {
   SpRuntimeTransactionValidityTransactionSource,
   SpSessionRuntimeApiOpaqueGeneratedSessionKeys,
   SpCoreCryptoKeyTypeId,
+  SpAuthorityDiscoveryAppPublic,
   FrameSupportViewFunctionsViewFunctionDispatchError,
   FrameSupportViewFunctionsViewFunctionId,
   StagingXcmV5Location,
@@ -438,6 +439,22 @@ export interface RuntimeApis extends GenericRuntimeApis {
     decodeSessionKeys: GenericRuntimeApiMethod<
       (encoded: BytesLike) => Promise<Array<[Bytes, SpCoreCryptoKeyTypeId]> | undefined>
     >;
+
+    /**
+     * Generic runtime api call
+     **/
+    [method: string]: GenericRuntimeApiMethod;
+  };
+  /**
+   * @runtimeapi: AuthorityDiscoveryApi - 0x687ad44ad37f03c2
+   **/
+  authorityDiscoveryApi: {
+    /**
+     * Retrieve authority identifiers of the current and next authority set.
+     *
+     * @callname: AuthorityDiscoveryApi_authorities
+     **/
+    authorities: GenericRuntimeApiMethod<() => Promise<Array<SpAuthorityDiscoveryAppPublic>>>;
 
     /**
      * Generic runtime api call

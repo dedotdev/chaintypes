@@ -49,6 +49,7 @@ import type {
   SpCoreCryptoKeyTypeId,
   SpConsensusAuraSr25519AppSr25519Public,
   SpConsensusSlotsSlot,
+  SpAuthorityDiscoveryAppPublic,
   CumulusPalletXcmpQueueOutboundChannelDetails,
   CumulusPalletXcmpQueueQueueConfigData,
   PalletXcmQueryStatus,
@@ -977,6 +978,29 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<[SpConsensusSlotsSlot, number] | undefined> =} callback
      **/
     relaySlotInfo: GenericStorageQuery<() => [SpConsensusSlotsSlot, number] | undefined>;
+
+    /**
+     * Generic pallet storage query
+     **/
+    [storage: string]: GenericStorageQuery;
+  };
+  /**
+   * Pallet `AuthorityDiscovery`'s storage queries
+   **/
+  authorityDiscovery: {
+    /**
+     * Keys of the current authority set.
+     *
+     * @param {Callback<Array<SpAuthorityDiscoveryAppPublic>> =} callback
+     **/
+    keys: GenericStorageQuery<() => Array<SpAuthorityDiscoveryAppPublic>>;
+
+    /**
+     * Keys of the next authority set.
+     *
+     * @param {Callback<Array<SpAuthorityDiscoveryAppPublic>> =} callback
+     **/
+    nextKeys: GenericStorageQuery<() => Array<SpAuthorityDiscoveryAppPublic>>;
 
     /**
      * Generic pallet storage query

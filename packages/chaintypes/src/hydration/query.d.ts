@@ -12,7 +12,6 @@ import type {
   Data,
   BytesLike,
   FixedBytes,
-  Percent,
   Permill,
   H160,
   U256,
@@ -1256,13 +1255,13 @@ export interface ChainStorage extends GenericChainStorage {
     slipFeeDelta: GenericStorageQuery<(arg: number) => HydraDxMathOmnipoolTypesSignedBalance, number>;
 
     /**
-     * Share of the full slip fee charged on an asset: 100% = full, 0% = off.
-     * Only non-default levels are stored. `Percent::default()` is 0%, hence the explicit default.
+     * Slip fee charged on an asset, in percent of the full fee: 100 = full, 0 = off, above 100 = raised.
+     * Only non-default levels are stored. `u8::default()` is 0, hence the explicit default.
      *
      * @param {number} arg
-     * @param {Callback<Percent> =} callback
+     * @param {Callback<number> =} callback
      **/
-    slipFeeLevel: GenericStorageQuery<(arg: number) => Percent, number>;
+    slipFeeLevel: GenericStorageQuery<(arg: number) => number, number>;
 
     /**
      * Generic pallet storage query

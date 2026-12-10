@@ -12,7 +12,6 @@ import type {
   FixedBytes,
   FixedU128,
   Permill,
-  Percent,
   Perquintill,
   Perbill,
 } from 'dedot/codecs';
@@ -1740,7 +1739,7 @@ export interface ChainEvents extends GenericChainEvents {
     /**
      * Slip fee level of an asset was updated.
      **/
-    AssetSlipFeeLevelSet: GenericPalletEvent<'Omnipool', 'AssetSlipFeeLevelSet', { assetId: number; level: Percent }>;
+    AssetSlipFeeLevelSet: GenericPalletEvent<'Omnipool', 'AssetSlipFeeLevelSet', { assetId: number; level: number }>;
 
     /**
      * Generic pallet event

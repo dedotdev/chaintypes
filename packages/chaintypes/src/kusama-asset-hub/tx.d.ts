@@ -3045,6 +3045,10 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
+     * The call is always of the `Operational` class. Its weight is the given `weight`, so
+     * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+     * large inner call would be work that the given `weight` does not pay for.
+     *
      * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
@@ -3154,6 +3158,10 @@ export interface ChainTx<
      *
      * Result is equivalent to the dispatched result.
      *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
+     *
      * ## Complexity
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
@@ -3205,6 +3213,10 @@ export interface ChainTx<
      * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
      * on success, result is `Ok` and the result from the interior call, if it was executed,
      * may be found in the deposited `MultisigExecuted` event.
+     *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
      *
      * ## Complexity
      * - `O(S + Z + Call)`.
@@ -15082,6 +15094,11 @@ export interface ChainTx<
     >;
 
     /**
+     * Dispatch a whitelisted `call` given in full.
+     *
+     * The weight charged before dispatch assumes the longest call a block can hold, so
+     * computing it never encodes `call`. The weight actually used is reported with the real
+     * length of `call`, so the difference is refunded.
      *
      * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
      **/

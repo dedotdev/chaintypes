@@ -3667,6 +3667,17 @@ export interface ChainStorage extends GenericChainStorage {
     >;
 
     /**
+     * Deposits of deregistered paras, returned by `deregister` once they are offboarded.
+     *
+     * @param {PolkadotParachainPrimitivesPrimitivesId} arg
+     * @param {Callback<PolkadotRuntimeCommonParasRegistrarParaInfo | undefined> =} callback
+     **/
+    pendingRefunds: GenericStorageQuery<
+      (arg: PolkadotParachainPrimitivesPrimitivesId) => PolkadotRuntimeCommonParasRegistrarParaInfo | undefined,
+      PolkadotParachainPrimitivesPrimitivesId
+    >;
+
+    /**
      * The next free `ParaId`.
      *
      * @param {Callback<PolkadotParachainPrimitivesPrimitivesId> =} callback

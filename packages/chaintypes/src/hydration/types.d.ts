@@ -13,7 +13,6 @@ import type {
   FixedBytes,
   Data,
   Permill,
-  Percent,
   Perquintill,
   Perbill,
   Header,
@@ -5053,19 +5052,21 @@ export type PalletOmnipoolCall =
   /**
    * Set the slip fee level of a single asset.
    *
-   * The level is the share of the full slip fee charged on the asset: `100%` is the full fee,
-   * `0%` switches the slip fee off for the asset. It has no effect while the global slip fee
-   * is disabled.
+   * The level is the slip fee charged on the asset, in percent of the full fee: `100` is the
+   * full fee, `0` switches it off, values above `100` raise it, still capped by the global
+   * `max_slip_fee`. A level above `100` also limits the asset's net hub asset outflow per block
+   * to `100 / level` of its hub reserve: trades reaching it fail. It has no effect while the
+   * global slip fee is disabled.
    *
    * Parameters:
    * - `origin`: Must be `T::UpdateTradabilityOrigin`
    * - `asset_id`: Omnipool asset to update
-   * - `level`: New level
+   * - `level`: New level, in percent of the full fee
    *
    * Emits `AssetSlipFeeLevelSet` event when successful.
    *
    **/
-  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: Percent } };
+  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: number } };
 
 export type PalletOmnipoolCallLike =
   /**
@@ -5363,19 +5364,21 @@ export type PalletOmnipoolCallLike =
   /**
    * Set the slip fee level of a single asset.
    *
-   * The level is the share of the full slip fee charged on the asset: `100%` is the full fee,
-   * `0%` switches the slip fee off for the asset. It has no effect while the global slip fee
-   * is disabled.
+   * The level is the slip fee charged on the asset, in percent of the full fee: `100` is the
+   * full fee, `0` switches it off, values above `100` raise it, still capped by the global
+   * `max_slip_fee`. A level above `100` also limits the asset's net hub asset outflow per block
+   * to `100 / level` of its hub reserve: trades reaching it fail. It has no effect while the
+   * global slip fee is disabled.
    *
    * Parameters:
    * - `origin`: Must be `T::UpdateTradabilityOrigin`
    * - `asset_id`: Omnipool asset to update
-   * - `level`: New level
+   * - `level`: New level, in percent of the full fee
    *
    * Emits `AssetSlipFeeLevelSet` event when successful.
    *
    **/
-  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: Percent } };
+  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: number } };
 
 export type PalletOmnipoolTradability = { bits: number };
 
@@ -15739,7 +15742,7 @@ export type PalletOmnipoolEvent =
   /**
    * Slip fee level of an asset was updated.
    **/
-  | { name: 'AssetSlipFeeLevelSet'; data: { assetId: number; level: Percent } };
+  | { name: 'AssetSlipFeeLevelSet'; data: { assetId: number; level: number } };
 
 /**
  * The `Event` enum of this pallet

@@ -863,9 +863,14 @@ export type PalletSessionCallLike =
    **/
   | { name: 'PurgeKeys' };
 
-export type PeopleKusamaRuntimeSessionKeys = { aura: SpConsensusAuraSr25519AppSr25519Public };
+export type PeopleKusamaRuntimeSessionKeys = {
+  aura: SpConsensusAuraSr25519AppSr25519Public;
+  authorityDiscovery: SpAuthorityDiscoveryAppPublic;
+};
 
 export type SpConsensusAuraSr25519AppSr25519Public = FixedBytes<32>;
+
+export type SpAuthorityDiscoveryAppPublic = FixedBytes<32>;
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -2536,6 +2541,10 @@ export type PalletUtilityCall =
    * Root origin to specify the weight of the call.
    *
    * The dispatch origin for this call must be _Root_.
+   *
+   * The call is always of the `Operational` class. Its weight is the given `weight`, so
+   * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+   * large inner call would be work that the given `weight` does not pay for.
    **/
   | { name: 'WithWeight'; params: { call: PeopleKusamaRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
@@ -2665,6 +2674,10 @@ export type PalletUtilityCallLike =
    * Root origin to specify the weight of the call.
    *
    * The dispatch origin for this call must be _Root_.
+   *
+   * The call is always of the `Operational` class. Its weight is the given `weight`, so
+   * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+   * large inner call would be work that the given `weight` does not pay for.
    **/
   | { name: 'WithWeight'; params: { call: PeopleKusamaRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
   /**
@@ -2742,6 +2755,10 @@ export type PalletMultisigCall =
    *
    * Result is equivalent to the dispatched result.
    *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
@@ -2778,6 +2795,10 @@ export type PalletMultisigCall =
    * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
    * on success, result is `Ok` and the result from the interior call, if it was executed,
    * may be found in the deposited `MultisigExecuted` event.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
    *
    * ## Complexity
    * - `O(S + Z + Call)`.
@@ -2917,6 +2938,10 @@ export type PalletMultisigCallLike =
    *
    * Result is equivalent to the dispatched result.
    *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
@@ -2953,6 +2978,10 @@ export type PalletMultisigCallLike =
    * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
    * on success, result is `Ok` and the result from the interior call, if it was executed,
    * may be found in the deposited `MultisigExecuted` event.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
    *
    * ## Complexity
    * - `O(S + Z + Call)`.

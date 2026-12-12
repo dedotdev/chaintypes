@@ -15,6 +15,7 @@ import type {
   AccountId32,
 } from 'dedot/codecs';
 import type {
+  SpAuthorityDiscoveryAppPublic,
   SpConsensusSlotsSlotDuration,
   SpConsensusAuraSr25519AppSr25519Public,
   SpConsensusSlotsSlot,
@@ -50,9 +51,26 @@ import type {
   XcmRuntimeApisAuthorizedAliasesError,
   CumulusPrimitivesCoreCollationInfo,
   PolkadotParachainPrimitivesPrimitivesId,
+  CumulusPrimitivesCoreRelayProofRequest,
 } from './types.js';
 
 export interface RuntimeApis extends GenericRuntimeApis {
+  /**
+   * @runtimeapi: AuthorityDiscoveryApi - 0x687ad44ad37f03c2
+   **/
+  authorityDiscoveryApi: {
+    /**
+     * Retrieve authority identifiers of the current and next authority set.
+     *
+     * @callname: AuthorityDiscoveryApi_authorities
+     **/
+    authorities: GenericRuntimeApiMethod<() => Promise<Array<SpAuthorityDiscoveryAppPublic>>>;
+
+    /**
+     * Generic runtime api call
+     **/
+    [method: string]: GenericRuntimeApiMethod;
+  };
   /**
    * @runtimeapi: AuraApi - 0xdd718d5cc53262d4
    **/
@@ -749,6 +767,24 @@ export interface RuntimeApis extends GenericRuntimeApis {
      * @callname: GetParachainInfo_parachain_id
      **/
     parachainId: GenericRuntimeApiMethod<() => Promise<PolkadotParachainPrimitivesPrimitivesId>>;
+
+    /**
+     * Generic runtime api call
+     **/
+    [method: string]: GenericRuntimeApiMethod;
+  };
+  /**
+   * @runtimeapi: KeyToIncludeInRelayProof - 0x075f8cd374350e84
+   **/
+  keyToIncludeInRelayProof: {
+    /**
+     * Returns relay chain storage proof requests.
+     *
+     * The collator will include them in the relay chain proof that is passed alongside the parachain inherent into the runtime.
+     *
+     * @callname: KeyToIncludeInRelayProof_keys_to_prove
+     **/
+    keysToProve: GenericRuntimeApiMethod<() => Promise<CumulusPrimitivesCoreRelayProofRequest>>;
 
     /**
      * Generic runtime api call

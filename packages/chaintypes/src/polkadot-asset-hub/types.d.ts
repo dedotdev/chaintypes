@@ -44,6 +44,8 @@ export type AssetHubPolkadotRuntimeRuntimeCall =
   | { pallet: 'Dap'; palletCall: PalletDapCall }
   | { pallet: 'CollatorSelection'; palletCall: PalletCollatorSelectionCall }
   | { pallet: 'Session'; palletCall: PalletSessionCall }
+  | { pallet: 'ValidatorCollators'; palletCall: PalletValidatorCollatorsCall }
+  | { pallet: 'StakingPointsConverter'; palletCall: PalletStakingAsyncPointsConverterCall }
   | { pallet: 'XcmpQueue'; palletCall: CumulusPalletXcmpQueueCall }
   | { pallet: 'PolkadotXcm'; palletCall: PalletXcmCall }
   | { pallet: 'CumulusXcm'; palletCall: CumulusPalletXcmCall }
@@ -101,6 +103,8 @@ export type AssetHubPolkadotRuntimeRuntimeCallLike =
   | { pallet: 'Dap'; palletCall: PalletDapCallLike }
   | { pallet: 'CollatorSelection'; palletCall: PalletCollatorSelectionCallLike }
   | { pallet: 'Session'; palletCall: PalletSessionCallLike }
+  | { pallet: 'ValidatorCollators'; palletCall: PalletValidatorCollatorsCallLike }
+  | { pallet: 'StakingPointsConverter'; palletCall: PalletStakingAsyncPointsConverterCallLike }
   | { pallet: 'XcmpQueue'; palletCall: CumulusPalletXcmpQueueCallLike }
   | { pallet: 'PolkadotXcm'; palletCall: PalletXcmCallLike }
   | { pallet: 'CumulusXcm'; palletCall: CumulusPalletXcmCallLike }
@@ -763,7 +767,8 @@ export type AssetHubPolkadotRuntimeRuntimeParameters =
   | { type: 'StakingElection'; value: AssetHubPolkadotRuntimeDynamicParamsStakingElectionParameters }
   | { type: 'Scheduler'; value: AssetHubPolkadotRuntimeDynamicParamsSchedulerParameters }
   | { type: 'MessageQueue'; value: AssetHubPolkadotRuntimeDynamicParamsMessageQueueParameters }
-  | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParameters };
+  | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParameters }
+  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParameters };
 
 export type AssetHubPolkadotRuntimeDynamicParamsStakingElectionParameters =
   | { type: 'SignedPhase'; value: [AssetHubPolkadotRuntimeDynamicParamsStakingElectionSignedPhase, number | undefined] }
@@ -927,6 +932,13 @@ export type AssetHubPolkadotRuntimeDynamicParamsIndividualityAliasFee = {};
 export type AssetHubPolkadotRuntimeDynamicParamsIndividualityStaleAliasSweepInterval = {};
 
 export type AssetHubPolkadotRuntimeDynamicParamsIndividualityMaxStaleAliasBatch = {};
+
+export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParameters = {
+  type: 'Enabled';
+  value: [AssetHubPolkadotRuntimeDynamicParamsValidatorCollationEnabled, boolean | undefined];
+};
+
+export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationEnabled = {};
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -1903,9 +1915,128 @@ export type PalletSessionCallLike =
    **/
   | { name: 'PurgeKeys' };
 
-export type AssetHubPolkadotRuntimeSessionKeys = { aura: SpConsensusAuraEd25519AppEd25519Public };
+export type AssetHubPolkadotRuntimeSessionKeys = {
+  aura: SpConsensusAuraEd25519AppEd25519Public;
+  authorityDiscovery: SpAuthorityDiscoveryAppPublic;
+};
 
 export type SpConsensusAuraEd25519AppEd25519Public = FixedBytes<32>;
+
+export type SpAuthorityDiscoveryAppPublic = FixedBytes<32>;
+
+/**
+ * Contains a variant per dispatchable extrinsic that this pallet has.
+ **/
+export type PalletValidatorCollatorsCall =
+  /**
+   * Store the validator set of `era`.
+   **/
+  | { name: 'SetValidators'; params: { era: number; validators: Array<AccountId32> } }
+  /**
+   * Set the maximum number of validators returned as collators.
+   *
+   * With a stored set, the change forces two rotations and the first draws
+   * [`DrawnCollators`] again, so the drawn validators can change.
+   **/
+  | { name: 'SetMaxCollators'; params: { max: PalletValidatorCollatorsCollatorDraw } }
+  /**
+   * Set the number of blocks between two reports of the authored blocks.
+   *
+   * The next report is made at the next multiple of `period`.
+   **/
+  | { name: 'SetReportPeriod'; params: { period: number } }
+  /**
+   * Set the expected time from the arrival of a validator set to the end of its era, in
+   * milliseconds.
+   *
+   * It applies to the stored set too, whose arrival time is kept.
+   **/
+  | { name: 'SetExpectedEraDuration'; params: { duration: bigint } }
+  /**
+   * Set the time before the expected end of an era at which the counts are reported, in
+   * milliseconds.
+   *
+   * It applies to the stored set too, whose arrival time is kept.
+   **/
+  | { name: 'SetReportMargin'; params: { margin: bigint } };
+
+export type PalletValidatorCollatorsCallLike =
+  /**
+   * Store the validator set of `era`.
+   **/
+  | { name: 'SetValidators'; params: { era: number; validators: Array<AccountId32Like> } }
+  /**
+   * Set the maximum number of validators returned as collators.
+   *
+   * With a stored set, the change forces two rotations and the first draws
+   * [`DrawnCollators`] again, so the drawn validators can change.
+   **/
+  | { name: 'SetMaxCollators'; params: { max: PalletValidatorCollatorsCollatorDraw } }
+  /**
+   * Set the number of blocks between two reports of the authored blocks.
+   *
+   * The next report is made at the next multiple of `period`.
+   **/
+  | { name: 'SetReportPeriod'; params: { period: number } }
+  /**
+   * Set the expected time from the arrival of a validator set to the end of its era, in
+   * milliseconds.
+   *
+   * It applies to the stored set too, whose arrival time is kept.
+   **/
+  | { name: 'SetExpectedEraDuration'; params: { duration: bigint } }
+  /**
+   * Set the time before the expected end of an era at which the counts are reported, in
+   * milliseconds.
+   *
+   * It applies to the stored set too, whose arrival time is kept.
+   **/
+  | { name: 'SetReportMargin'; params: { margin: bigint } };
+
+export type PalletValidatorCollatorsCollatorDraw = { type: 'All' } | { type: 'UpTo'; value: number } | { type: 'None' };
+
+/**
+ * Contains a variant per dispatchable extrinsic that this pallet has.
+ **/
+export type PalletStakingAsyncPointsConverterCall =
+  /**
+   * Set the era points a validator earns for each unit of `service` on `source`.
+   *
+   * Zero removes the entry, so `source` earns nothing for `service`. Fails with
+   * [`Error::PointsPerServiceTooHigh`] above [`Config::MaxPointsPerService`], and with
+   * [`Error::RelayConsensusNotWeighted`] for [`ServiceKind::RelayConsensus`].
+   **/
+  | {
+      name: 'SetPointsPerService';
+      params: { source: PolkadotParachainPrimitivesPrimitivesId; service: SpStakingServiceKind; points: number };
+    }
+  /**
+   * Credit the blocks the validators authored on the calling chain.
+   *
+   * The weight of crediting is refunded when the calling chain earns no points.
+   **/
+  | { name: 'ReportAuthoredBlocks'; params: { blocks: Array<[AccountId32, number]> } };
+
+export type PalletStakingAsyncPointsConverterCallLike =
+  /**
+   * Set the era points a validator earns for each unit of `service` on `source`.
+   *
+   * Zero removes the entry, so `source` earns nothing for `service`. Fails with
+   * [`Error::PointsPerServiceTooHigh`] above [`Config::MaxPointsPerService`], and with
+   * [`Error::RelayConsensusNotWeighted`] for [`ServiceKind::RelayConsensus`].
+   **/
+  | {
+      name: 'SetPointsPerService';
+      params: { source: PolkadotParachainPrimitivesPrimitivesId; service: SpStakingServiceKind; points: number };
+    }
+  /**
+   * Credit the blocks the validators authored on the calling chain.
+   *
+   * The weight of crediting is refunded when the calling chain earns no points.
+   **/
+  | { name: 'ReportAuthoredBlocks'; params: { blocks: Array<[AccountId32Like, number]> } };
+
+export type SpStakingServiceKind = 'RelayConsensus' | 'Collation';
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -3649,6 +3780,10 @@ export type PalletUtilityCall =
    * Root origin to specify the weight of the call.
    *
    * The dispatch origin for this call must be _Root_.
+   *
+   * The call is always of the `Operational` class. Its weight is the given `weight`, so
+   * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+   * large inner call would be work that the given `weight` does not pay for.
    **/
   | { name: 'WithWeight'; params: { call: AssetHubPolkadotRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
@@ -3781,6 +3916,10 @@ export type PalletUtilityCallLike =
    * Root origin to specify the weight of the call.
    *
    * The dispatch origin for this call must be _Root_.
+   *
+   * The call is always of the `Operational` class. Its weight is the given `weight`, so
+   * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+   * large inner call would be work that the given `weight` does not pay for.
    **/
   | { name: 'WithWeight'; params: { call: AssetHubPolkadotRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
   /**
@@ -3912,6 +4051,10 @@ export type PalletMultisigCall =
    *
    * Result is equivalent to the dispatched result.
    *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
@@ -3948,6 +4091,10 @@ export type PalletMultisigCall =
    * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
    * on success, result is `Ok` and the result from the interior call, if it was executed,
    * may be found in the deposited `MultisigExecuted` event.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
    *
    * ## Complexity
    * - `O(S + Z + Call)`.
@@ -4087,6 +4234,10 @@ export type PalletMultisigCallLike =
    *
    * Result is equivalent to the dispatched result.
    *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
@@ -4123,6 +4274,10 @@ export type PalletMultisigCallLike =
    * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
    * on success, result is `Ok` and the result from the interior call, if it was executed,
    * may be found in the deposited `MultisigExecuted` event.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
    *
    * ## Complexity
    * - `O(S + Z + Call)`.
@@ -12835,6 +12990,13 @@ export type PalletWhitelistCall =
       name: 'DispatchWhitelistedCall';
       params: { callHash: H256; callEncodedLen: number; callWeightWitness: SpWeightsWeightV2Weight };
     }
+  /**
+   * Dispatch a whitelisted `call` given in full.
+   *
+   * The weight charged before dispatch assumes the longest call a block can hold, so
+   * computing it never encodes `call`. The weight actually used is reported with the real
+   * length of `call`, so the difference is refunded.
+   **/
   | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubPolkadotRuntimeRuntimeCall } }
   | { name: 'RemoveDeferredDispatch'; params: { callHash: H256 } };
 
@@ -12851,6 +13013,13 @@ export type PalletWhitelistCallLike =
       name: 'DispatchWhitelistedCall';
       params: { callHash: H256; callEncodedLen: number; callWeightWitness: SpWeightsWeightV2Weight };
     }
+  /**
+   * Dispatch a whitelisted `call` given in full.
+   *
+   * The weight charged before dispatch assumes the longest call a block can hold, so
+   * computing it never encodes `call`. The weight actually used is reported with the real
+   * length of `call`, so the difference is refunded.
+   **/
   | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubPolkadotRuntimeRuntimeCallLike } }
   | { name: 'RemoveDeferredDispatch'; params: { callHash: H256 } };
 
@@ -17864,6 +18033,9 @@ export type AssetHubPolkadotRuntimeRuntimeEvent =
   | { pallet: 'Dap'; palletEvent: PalletDapEvent }
   | { pallet: 'CollatorSelection'; palletEvent: PalletCollatorSelectionEvent }
   | { pallet: 'Session'; palletEvent: PalletSessionEvent }
+  | { pallet: 'ValidatorCollators'; palletEvent: PalletValidatorCollatorsEvent }
+  | { pallet: 'ValidatorSetAnnouncer'; palletEvent: PalletValidatorSetAnnouncerEvent }
+  | { pallet: 'StakingPointsConverter'; palletEvent: PalletStakingAsyncPointsConverterEvent }
   | { pallet: 'XcmpQueue'; palletEvent: CumulusPalletXcmpQueueEvent }
   | { pallet: 'PolkadotXcm'; palletEvent: PalletXcmEvent }
   | { pallet: 'CumulusXcm'; palletEvent: CumulusPalletXcmEvent }
@@ -18115,7 +18287,8 @@ export type AssetHubPolkadotRuntimeRuntimeParametersKey =
   | { type: 'StakingElection'; value: AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersKey }
   | { type: 'Scheduler'; value: AssetHubPolkadotRuntimeDynamicParamsSchedulerParametersKey }
   | { type: 'MessageQueue'; value: AssetHubPolkadotRuntimeDynamicParamsMessageQueueParametersKey }
-  | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersKey };
+  | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersKey }
+  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersKey };
 
 export type AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersKey =
   | { type: 'SignedPhase'; value: AssetHubPolkadotRuntimeDynamicParamsStakingElectionSignedPhase }
@@ -18174,11 +18347,17 @@ export type AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersKey =
   | { type: 'StaleAliasSweepInterval'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityStaleAliasSweepInterval }
   | { type: 'MaxStaleAliasBatch'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityMaxStaleAliasBatch };
 
+export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersKey = {
+  type: 'Enabled';
+  value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationEnabled;
+};
+
 export type AssetHubPolkadotRuntimeRuntimeParametersValue =
   | { type: 'StakingElection'; value: AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersValue }
   | { type: 'Scheduler'; value: AssetHubPolkadotRuntimeDynamicParamsSchedulerParametersValue }
   | { type: 'MessageQueue'; value: AssetHubPolkadotRuntimeDynamicParamsMessageQueueParametersValue }
-  | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersValue };
+  | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersValue }
+  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersValue };
 
 export type AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersValue =
   | { type: 'SignedPhase'; value: number }
@@ -18212,6 +18391,8 @@ export type AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersValue =
   | { type: 'AliasFee'; value: bigint }
   | { type: 'StaleAliasSweepInterval'; value: number }
   | { type: 'MaxStaleAliasBatch'; value: number };
+
+export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersValue = { type: 'Enabled'; value: boolean };
 
 /**
  * The `Event` enum of this pallet
@@ -18687,6 +18868,101 @@ export type PalletSessionEvent =
    * Validator has been re-enabled.
    **/
   | { name: 'ValidatorReenabled'; data: { validator: AccountId32 } };
+
+/**
+ * The `Event` enum of this pallet
+ **/
+export type PalletValidatorCollatorsEvent =
+  /**
+   * A validator set was stored for an era.
+   **/
+  | { name: 'ValidatorSetReceived'; data: { era: number; count: number } }
+  /**
+   * The maximum number of validator collators was changed.
+   **/
+  | { name: 'MaxCollatorsSet'; data: { max: PalletValidatorCollatorsCollatorDraw } }
+  /**
+   * No external set is stored, so no validators were returned for the session, with or
+   * without a cap. This happens in the sessions after this pallet is added to a runtime and
+   * before the first set arrives, so it is not an `UnexpectedKind`.
+   **/
+  | { name: 'NothingToDraw' }
+  /**
+   * `drawn_len` of the `external_len` validators of the set of `era`, all with registered
+   * keys, were returned for a session and recorded in [`DrawnCollators`]. `new_external` is
+   * `true` at the first rotation after a set arrives or the cap changes, and `false` at the
+   * later ones, which return the previous draw again.
+   **/
+  | { name: 'CollatorsDrawn'; data: { era: number; externalLen: number; drawnLen: number; newExternal: boolean } }
+  /**
+   * The number of blocks between two reports was changed.
+   **/
+  | { name: 'ReportPeriodSet'; data: { period: number } }
+  /**
+   * The block counts of `authors` authors were removed. The `reported` of them in the
+   * stored set were handed to the reporter and the others were dropped.
+   **/
+  | { name: 'BlocksReported'; data: { authors: number; reported: number } }
+  /**
+   * The reporter rejected the block counts. The counts of the `kept` authors in the stored
+   * set are kept for the next report, and those of the `dropped` other authors were
+   * removed.
+   **/
+  | { name: 'BlocksReportFailed'; data: { kept: number; dropped: number } }
+  /**
+   * The expected time from the arrival of a set to the end of its era was changed.
+   **/
+  | { name: 'ExpectedEraDurationSet'; data: { duration: bigint } }
+  /**
+   * The time before the expected end of an era at which the counts are reported was
+   * changed.
+   **/
+  | { name: 'ReportMarginSet'; data: { margin: bigint } }
+  /**
+   * Something that should never happen happened. See [`UnexpectedKind`].
+   **/
+  | { name: 'Unexpected'; data: PalletValidatorCollatorsUnexpectedKind };
+
+export type PalletValidatorCollatorsUnexpectedKind = 'NoPreviousDrawSet' | 'StoredSetUndecodable';
+
+/**
+ * The `Event` enum of this pallet
+ **/
+export type PalletValidatorSetAnnouncerEvent =
+  /**
+   * The sender accepted the set of `era` for `destination`. Delivery and execution there
+   * are not confirmed.
+   **/
+  | { name: 'AnnouncementSent'; data: { destination: PolkadotParachainPrimitivesPrimitivesId; era: number } }
+  /**
+   * The sender did not accept the set of `era` for `destination`. It is not retried.
+   **/
+  | { name: 'AnnouncementFailed'; data: { destination: PolkadotParachainPrimitivesPrimitivesId; era: number } }
+  /**
+   * The set of `era` was not announced because it was rejected with `error`.
+   **/
+  | { name: 'AnnouncementRejected'; data: { era: number; error: DispatchError } };
+
+/**
+ * The `Event` enum of this pallet
+ **/
+export type PalletStakingAsyncPointsConverterEvent =
+  /**
+   * Validators earn `points` era points for each unit of `service` on `source`.
+   **/
+  | {
+      name: 'PointsPerServiceSet';
+      data: { source: PolkadotParachainPrimitivesPrimitivesId; service: SpStakingServiceKind; points: number };
+    }
+  /**
+   * Era points for `blocks` blocks authored on `source` were handed to
+   * [`Config::RewardPoints`].
+   **/
+  | { name: 'BlocksCredited'; data: { source: PolkadotParachainPrimitivesPrimitivesId; blocks: number } }
+  /**
+   * `blocks` blocks authored on `source` earned no points and were not credited.
+   **/
+  | { name: 'BlocksIgnored'; data: { source: PolkadotParachainPrimitivesPrimitivesId; blocks: number } };
 
 /**
  * The `Event` enum of this pallet
@@ -21451,8 +21727,6 @@ export type PalletStakingAsyncPalletUnexpectedKind =
   | { type: 'ValidatorIncentiveWeightMismatch'; value: { era: number } }
   | { type: 'ValidatorIncentiveTransferFailed'; value: { era: number } };
 
-export type SpStakingServiceKind = 'RelayConsensus' | 'Collation';
-
 /**
  * The `Event` enum of this pallet
  **/
@@ -22523,6 +22797,60 @@ export type PalletSessionError =
   | 'NoAccount';
 
 export type SpConsensusSlotsSlot = bigint;
+
+export type PalletValidatorCollatorsEraValidatorSet = { era: number; validators: Array<AccountId32> };
+
+export type PalletValidatorCollatorsEraCollators = { era: number; collators: Array<AccountId32> };
+
+export type PalletValidatorCollatorsRotationState = 'Idle' | 'AwaitingQueue' | 'AwaitingEnactment';
+
+/**
+ * The `Error` enum of this pallet.
+ **/
+export type PalletValidatorCollatorsError =
+  /**
+   * The era of the set is not newer than the era of the stored set.
+   **/
+  | 'StaleEra'
+  /**
+   * The set has more validators than [`Config::MaxValidators`].
+   **/
+  | 'TooManyValidators'
+  /**
+   * The report period must be greater than zero.
+   **/
+  | 'ZeroReportPeriod'
+  /**
+   * The expected era duration must be greater than zero.
+   **/
+  | 'ZeroExpectedEraDuration'
+  /**
+   * The report margin must be greater than zero.
+   **/
+  | 'ZeroReportMargin'
+  /**
+   * The report margin is above [`Config::MaxReportMargin`].
+   **/
+  | 'ReportMarginTooHigh';
+
+/**
+ * The `Error` enum of this pallet.
+ **/
+export type PalletStakingAsyncPointsConverterError =
+  /**
+   * The points per service exceed [`Config::MaxPointsPerService`].
+   **/
+  | 'PointsPerServiceTooHigh'
+  /**
+   * Relay consensus points are weighted by the relay chain, not by this pallet.
+   *
+   * Note: This is because relay-chain issues its own points, and never sends its units of
+   * work to this pallet to be converted to points. This is for legacy reasons, and while
+   * unifying the interface would be more ergonomic, we keep it as-is for now due to JAM
+   * being on the horizon, and the effort of altering relay chain not being considered
+   * worthwhile.
+   **/
+  | 'RelayConsensusNotWeighted';
 
 export type CumulusPalletXcmpQueueOutboundChannelDetails = {
   recipient: PolkadotParachainPrimitivesPrimitivesId;
@@ -26037,6 +26365,12 @@ export type CumulusPrimitivesCoreCollationInfo = {
 
 export type PolkadotParachainPrimitivesPrimitivesValidationCode = Bytes;
 
+export type CumulusPrimitivesCoreRelayProofRequest = { keys: Array<CumulusPrimitivesCoreRelayStorageKey> };
+
+export type CumulusPrimitivesCoreRelayStorageKey =
+  | { type: 'Top'; value: Bytes }
+  | { type: 'Child'; value: { storageKey: Bytes; key: Bytes } };
+
 export type SystemParachainsCommonApisInflationInfo = { issuance: Perquintill; nextMint: [bigint, bigint] };
 
 export type PalletReviveTypesRuntimeApiTypesBlockBlockV1 = {
@@ -26973,6 +27307,8 @@ export type AssetHubPolkadotRuntimeRuntimeError =
   | { pallet: 'Dap'; palletError: PalletDapError }
   | { pallet: 'CollatorSelection'; palletError: PalletCollatorSelectionError }
   | { pallet: 'Session'; palletError: PalletSessionError }
+  | { pallet: 'ValidatorCollators'; palletError: PalletValidatorCollatorsError }
+  | { pallet: 'StakingPointsConverter'; palletError: PalletStakingAsyncPointsConverterError }
   | { pallet: 'XcmpQueue'; palletError: CumulusPalletXcmpQueueError }
   | { pallet: 'PolkadotXcm'; palletError: PalletXcmError }
   | { pallet: 'MessageQueue'; palletError: PalletMessageQueueError }

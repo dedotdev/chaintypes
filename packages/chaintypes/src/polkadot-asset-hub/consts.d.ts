@@ -9,6 +9,7 @@ import type {
   PolkadotParachainPrimitivesPrimitivesId,
   SpWeightsWeightV2Weight,
   FrameSupportPalletId,
+  PalletValidatorCollatorsCollatorDraw,
   StagingXcmV5Junctions,
   PalletNftsBitFlagsPalletFeature,
   StagingXcmV5Location,
@@ -400,6 +401,105 @@ export interface ChainConsts extends GenericChainConsts {
    * Pallet `AuraExt`'s constants
    **/
   auraExt: {
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
+   * Pallet `ValidatorCollators`'s constants
+   **/
+  validatorCollators: {
+    /**
+     * Maximum number of validators in a received set.
+     **/
+    maxValidators: number;
+
+    /**
+     * Maximum number of entries of [`AuthoredBlocks`] that one report reads.
+     *
+     * Authors are counted between two reports: the validators of the stored set, and the
+     * other collators of the chain, such as invulnerables and candidates. A sensible value is
+     * [`Config::MaxValidators`], plus the maximum number of other collators the chain may
+     * have, plus a small buffer for the authors that leave the collators before the next
+     * report. Entries beyond it wait for the next report. The `integrity_test` checks that a
+     * report of this many entries fits a block.
+     **/
+    maxEntriesPerReport: number;
+
+    /**
+     * Value of [`MaxCollators`] until governance sets it.
+     *
+     * A runtime upgrade that changes it keeps the collators drawn under the previous value
+     * until the next draw, unless the upgrade sets [`PendingRotation`] to
+     * [`RotationState::AwaitingQueue`].
+     **/
+    defaultMaxCollators: PalletValidatorCollatorsCollatorDraw;
+
+    /**
+     * Number of blocks between two reports until governance sets [`ReportPeriod`].
+     **/
+    defaultReportPeriod: number;
+
+    /**
+     * Value of [`ExpectedEraDuration`] until governance sets it, in milliseconds.
+     **/
+    defaultExpectedEraDuration: bigint;
+
+    /**
+     * Value of [`ReportMargin`] until governance sets it, in milliseconds.
+     **/
+    defaultReportMargin: bigint;
+
+    /**
+     * Largest value [`Pallet::set_report_margin`] accepts, in milliseconds.
+     *
+     * A stored [`ReportMargin`] above it, as after a runtime upgrade that lowers it, is used
+     * up to it.
+     **/
+    maxReportMargin: bigint;
+
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
+   * Pallet `ValidatorSetAnnouncer`'s constants
+   **/
+  validatorSetAnnouncer: {
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
+   * Pallet `AuthorityDiscovery`'s constants
+   **/
+  authorityDiscovery: {
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
+   * Pallet `StakingPointsConverter`'s constants
+   **/
+  stakingPointsConverter: {
+    /**
+     * Largest points per service [`Pallet::set_points_per_service`] and the genesis config
+     * accept, for every service.
+     *
+     * Crediting also bounds a stored value by it.
+     **/
+    maxPointsPerService: number;
+
+    /**
+     * Largest count of blocks credited for one entry of a report. A larger count is credited
+     * as this many blocks.
+     **/
+    maxBlocksPerEntry: number;
+
     /**
      * Generic pallet constant
      **/

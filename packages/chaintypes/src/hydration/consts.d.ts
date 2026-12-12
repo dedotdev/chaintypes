@@ -1413,6 +1413,11 @@ export interface ChainConsts extends GenericChainConsts {
     getNativeCurrencyId: number;
 
     /**
+     * upper bound of the contract call behind a transfer of a contract-bound asset
+     **/
+    boundErc20TransferMaxWeight: SpWeightsWeightV2Weight;
+
+    /**
      * Generic pallet constant
      **/
     [name: string]: any;

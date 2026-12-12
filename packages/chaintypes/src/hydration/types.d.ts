@@ -5050,23 +5050,25 @@ export type PalletOmnipoolCall =
    **/
   | { name: 'SetSlipFee'; params: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } }
   /**
-   * Set the slip fee level of a single asset.
+   * Set the slip fee levels of a single asset, one for each trade direction.
    *
-   * The level is the slip fee charged on the asset, in percent of the full fee: `100` is the
-   * full fee, `0` switches it off, values above `100` raise it, still capped by the global
-   * `max_slip_fee`. A level above `100` also limits the asset's net hub asset outflow per block
-   * to `100 / level` of its hub reserve: trades reaching it fail. It has no effect while the
-   * global slip fee is disabled.
+   * A level is the slip fee charged on the asset, in percent of the full fee: `100` is the full
+   * fee, `0` switches it off, values above `100` raise it, still capped by the global
+   * `max_slip_fee`. The in level applies when the asset is sold into the pool, the out level when
+   * it is bought from it. A level above `100` also limits the asset's net hub asset outflow per
+   * block to `100 / level` of its hub reserve for trades in that direction: trades reaching it
+   * fail. Levels have no effect while the global slip fee is disabled.
    *
    * Parameters:
    * - `origin`: Must be `T::UpdateTradabilityOrigin`
    * - `asset_id`: Omnipool asset to update
-   * - `level`: New level, in percent of the full fee
+   * - `level_in`: Level applied when the asset is `asset_in` of a trade, in percent of the full fee
+   * - `level_out`: Level applied when the asset is `asset_out` of a trade, in percent of the full fee
    *
    * Emits `AssetSlipFeeLevelSet` event when successful.
    *
    **/
-  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: number } };
+  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; levelIn: number; levelOut: number } };
 
 export type PalletOmnipoolCallLike =
   /**
@@ -5362,23 +5364,25 @@ export type PalletOmnipoolCallLike =
    **/
   | { name: 'SetSlipFee'; params: { slipFee?: PalletOmnipoolSlipFeeConfig | undefined } }
   /**
-   * Set the slip fee level of a single asset.
+   * Set the slip fee levels of a single asset, one for each trade direction.
    *
-   * The level is the slip fee charged on the asset, in percent of the full fee: `100` is the
-   * full fee, `0` switches it off, values above `100` raise it, still capped by the global
-   * `max_slip_fee`. A level above `100` also limits the asset's net hub asset outflow per block
-   * to `100 / level` of its hub reserve: trades reaching it fail. It has no effect while the
-   * global slip fee is disabled.
+   * A level is the slip fee charged on the asset, in percent of the full fee: `100` is the full
+   * fee, `0` switches it off, values above `100` raise it, still capped by the global
+   * `max_slip_fee`. The in level applies when the asset is sold into the pool, the out level when
+   * it is bought from it. A level above `100` also limits the asset's net hub asset outflow per
+   * block to `100 / level` of its hub reserve for trades in that direction: trades reaching it
+   * fail. Levels have no effect while the global slip fee is disabled.
    *
    * Parameters:
    * - `origin`: Must be `T::UpdateTradabilityOrigin`
    * - `asset_id`: Omnipool asset to update
-   * - `level`: New level, in percent of the full fee
+   * - `level_in`: Level applied when the asset is `asset_in` of a trade, in percent of the full fee
+   * - `level_out`: Level applied when the asset is `asset_out` of a trade, in percent of the full fee
    *
    * Emits `AssetSlipFeeLevelSet` event when successful.
    *
    **/
-  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; level: number } };
+  | { name: 'SetAssetSlipFeeLevel'; params: { assetId: number; levelIn: number; levelOut: number } };
 
 export type PalletOmnipoolTradability = { bits: number };
 
@@ -15742,7 +15746,7 @@ export type PalletOmnipoolEvent =
   /**
    * Slip fee level of an asset was updated.
    **/
-  | { name: 'AssetSlipFeeLevelSet'; data: { assetId: number; level: number } };
+  | { name: 'AssetSlipFeeLevelSet'; data: { assetId: number; levelIn: number; levelOut: number } };
 
 /**
  * The `Event` enum of this pallet
@@ -19129,6 +19133,8 @@ export type PalletOmnipoolPosition = { assetId: number; amount: bigint; shares: 
 export type HydraDxMathOmnipoolTypesSignedBalance =
   | { type: 'Positive'; value: bigint }
   | { type: 'Negative'; value: bigint };
+
+export type PalletOmnipoolSlipFeeLevels = { levelIn: number; levelOut: number };
 
 /**
  * The `Error` enum of this pallet.

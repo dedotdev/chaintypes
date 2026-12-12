@@ -1739,7 +1739,11 @@ export interface ChainEvents extends GenericChainEvents {
     /**
      * Slip fee level of an asset was updated.
      **/
-    AssetSlipFeeLevelSet: GenericPalletEvent<'Omnipool', 'AssetSlipFeeLevelSet', { assetId: number; level: number }>;
+    AssetSlipFeeLevelSet: GenericPalletEvent<
+      'Omnipool',
+      'AssetSlipFeeLevelSet',
+      { assetId: number; levelIn: number; levelOut: number }
+    >;
 
     /**
      * Generic pallet event

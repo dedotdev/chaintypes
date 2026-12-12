@@ -3316,6 +3316,11 @@ export interface ChainTx<
     >;
 
     /**
+     * Dispatch a whitelisted `call` given in full.
+     *
+     * The weight charged before dispatch assumes the longest call a block can hold, so
+     * computing it never encodes `call`. The weight actually used is reported with the real
+     * length of `call`, so the difference is refunded.
      *
      * @param {PolkadotRuntimeRuntimeCallLike} call
      **/
@@ -3935,6 +3940,10 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
+     * The call is always of the `Operational` class. Its weight is the given `weight`, so
+     * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+     * large inner call would be work that the given `weight` does not pay for.
+     *
      * @param {PolkadotRuntimeRuntimeCallLike} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
@@ -4424,6 +4433,10 @@ export interface ChainTx<
      *
      * Result is equivalent to the dispatched result.
      *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
+     *
      * ## Complexity
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
@@ -4475,6 +4488,10 @@ export interface ChainTx<
      * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
      * on success, result is `Ok` and the result from the interior call, if it was executed,
      * may be found in the deposited `MultisigExecuted` event.
+     *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
      *
      * ## Complexity
      * - `O(S + Z + Call)`.
@@ -8375,7 +8392,9 @@ export interface ChainTx<
      * Deregister a Para Id, freeing all data and returning any deposit.
      *
      * The caller must be Root, the `para` owner, or the `para` itself. The para must be an
-     * on-demand parachain.
+     * on-demand parachain. It is scheduled for offboarding and the deposit is only returned
+     * when Root or the manager calls this again once the para is offboarded, even if the para
+     * is locked.
      *
      * @param {PolkadotParachainPrimitivesPrimitivesId} id
      **/

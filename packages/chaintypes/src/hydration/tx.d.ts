@@ -5654,35 +5654,39 @@ export interface ChainTx<
     >;
 
     /**
-     * Set the slip fee level of a single asset.
+     * Set the slip fee levels of a single asset, one for each trade direction.
      *
-     * The level is the slip fee charged on the asset, in percent of the full fee: `100` is the
-     * full fee, `0` switches it off, values above `100` raise it, still capped by the global
-     * `max_slip_fee`. A level above `100` also limits the asset's net hub asset outflow per block
-     * to `100 / level` of its hub reserve: trades reaching it fail. It has no effect while the
-     * global slip fee is disabled.
+     * A level is the slip fee charged on the asset, in percent of the full fee: `100` is the full
+     * fee, `0` switches it off, values above `100` raise it, still capped by the global
+     * `max_slip_fee`. The in level applies when the asset is sold into the pool, the out level when
+     * it is bought from it. A level above `100` also limits the asset's net hub asset outflow per
+     * block to `100 / level` of its hub reserve for trades in that direction: trades reaching it
+     * fail. Levels have no effect while the global slip fee is disabled.
      *
      * Parameters:
      * - `origin`: Must be `T::UpdateTradabilityOrigin`
      * - `asset_id`: Omnipool asset to update
-     * - `level`: New level, in percent of the full fee
+     * - `level_in`: Level applied when the asset is `asset_in` of a trade, in percent of the full fee
+     * - `level_out`: Level applied when the asset is `asset_out` of a trade, in percent of the full fee
      *
      * Emits `AssetSlipFeeLevelSet` event when successful.
      *
      *
      * @param {number} assetId
-     * @param {number} level
+     * @param {number} levelIn
+     * @param {number} levelOut
      **/
     setAssetSlipFeeLevel: GenericTxCall<
       (
         assetId: number,
-        level: number,
+        levelIn: number,
+        levelOut: number,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Omnipool';
           palletCall: {
             name: 'SetAssetSlipFeeLevel';
-            params: { assetId: number; level: number };
+            params: { assetId: number; levelIn: number; levelOut: number };
           };
         },
         ChainKnownTypes

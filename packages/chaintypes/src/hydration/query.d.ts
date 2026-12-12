@@ -61,6 +61,7 @@ import type {
   PalletOmnipoolPosition,
   PalletOmnipoolSlipFeeConfig,
   HydraDxMathOmnipoolTypesSignedBalance,
+  PalletOmnipoolSlipFeeLevels,
   PalletLiquidityMiningGlobalFarmData,
   PalletLiquidityMiningYieldFarmData,
   PalletLiquidityMiningDepositData,
@@ -1255,13 +1256,12 @@ export interface ChainStorage extends GenericChainStorage {
     slipFeeDelta: GenericStorageQuery<(arg: number) => HydraDxMathOmnipoolTypesSignedBalance, number>;
 
     /**
-     * Slip fee charged on an asset, in percent of the full fee: 100 = full, 0 = off, above 100 = raised.
-     * Only non-default levels are stored. `u8::default()` is 0, hence the explicit default.
+     * Slip fee levels per asset. Only non-default levels are stored.
      *
      * @param {number} arg
-     * @param {Callback<number> =} callback
+     * @param {Callback<PalletOmnipoolSlipFeeLevels> =} callback
      **/
-    slipFeeLevel: GenericStorageQuery<(arg: number) => number, number>;
+    slipFeeLevel: GenericStorageQuery<(arg: number) => PalletOmnipoolSlipFeeLevels, number>;
 
     /**
      * Generic pallet storage query

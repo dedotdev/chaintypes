@@ -31,6 +31,7 @@ import type {
   StagingXcmV5Location,
   PeoplePolkadotRuntimeIndividualityRestrictedEntity,
   PeoplePolkadotRuntimeSessionKeys,
+  PalletValidatorCollatorsCollatorDraw,
   XcmVersionedLocation,
   XcmVersionedXcm,
   XcmVersionedAssets,
@@ -3965,6 +3966,120 @@ export interface ChainTx<
     [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
   };
   /**
+   * Pallet `ValidatorCollators`'s transaction calls
+   **/
+  validatorCollators: {
+    /**
+     * Store the validator set of `era`.
+     *
+     * @param {number} era
+     * @param {Array<AccountId32Like>} validators
+     **/
+    setValidators: GenericTxCall<
+      (
+        era: number,
+        validators: Array<AccountId32Like>,
+      ) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'ValidatorCollators';
+          palletCall: {
+            name: 'SetValidators';
+            params: { era: number; validators: Array<AccountId32Like> };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the maximum number of validators returned as collators.
+     *
+     * With a stored set, the change forces two rotations and the first draws
+     * [`DrawnCollators`] again, so the drawn validators can change.
+     *
+     * @param {PalletValidatorCollatorsCollatorDraw} max
+     **/
+    setMaxCollators: GenericTxCall<
+      (max: PalletValidatorCollatorsCollatorDraw) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'ValidatorCollators';
+          palletCall: {
+            name: 'SetMaxCollators';
+            params: { max: PalletValidatorCollatorsCollatorDraw };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the number of blocks between two reports of the authored blocks.
+     *
+     * The next report is made at the next multiple of `period`.
+     *
+     * @param {number} period
+     **/
+    setReportPeriod: GenericTxCall<
+      (period: number) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'ValidatorCollators';
+          palletCall: {
+            name: 'SetReportPeriod';
+            params: { period: number };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the expected time from the arrival of a validator set to the end of its era, in
+     * milliseconds.
+     *
+     * It applies to the stored set too, whose arrival time is kept.
+     *
+     * @param {bigint} duration
+     **/
+    setExpectedEraDuration: GenericTxCall<
+      (duration: bigint) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'ValidatorCollators';
+          palletCall: {
+            name: 'SetExpectedEraDuration';
+            params: { duration: bigint };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Set the time before the expected end of an era at which the counts are reported, in
+     * milliseconds.
+     *
+     * It applies to the stored set too, whose arrival time is kept.
+     *
+     * @param {bigint} margin
+     **/
+    setReportMargin: GenericTxCall<
+      (margin: bigint) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'ValidatorCollators';
+          palletCall: {
+            name: 'SetReportMargin';
+            params: { margin: bigint };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Generic pallet tx call
+     **/
+    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
+  };
+  /**
    * Pallet `XcmpQueue`'s transaction calls
    **/
   xcmpQueue: {
@@ -4977,6 +5092,10 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
+     * The call is always of the `Operational` class. Its weight is the given `weight`, so
+     * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
+     * large inner call would be work that the given `weight` does not pay for.
+     *
      * @param {PeoplePolkadotRuntimeRuntimeCallLike} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
@@ -5086,6 +5205,10 @@ export interface ChainTx<
      *
      * Result is equivalent to the dispatched result.
      *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
+     *
      * ## Complexity
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
@@ -5137,6 +5260,10 @@ export interface ChainTx<
      * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
      * on success, result is `Ok` and the result from the interior call, if it was executed,
      * may be found in the deposited `MultisigExecuted` event.
+     *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
      *
      * ## Complexity
      * - `O(S + Z + Call)`.

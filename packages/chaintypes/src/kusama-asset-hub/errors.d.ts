@@ -2561,6 +2561,20 @@ export interface ChainErrors extends GenericChainErrors {
     ReceiptTooLarge: GenericPalletError;
 
     /**
+     * The pallet's storage is not migrated: a multi-block migration is running, or the
+     * on-chain storage version is below the in-code one.
+     *
+     * Calls, instantiations, code upload and removal, `set_code` and their dry runs are
+     * refused during that time. A migration reads and rewrites deposits over several blocks
+     * and expects them to stay as it found them, and a row a migration has not moved yet
+     * reads as absent. A runtime that does not list the pallet's migrations has its contract
+     * calls refused. The read-only runtime APIs `code`, `balance`, `get_storage` and
+     * `get_storage_var_key` are served during that time and read such a row as absent: no
+     * code, `DoesntExist`, a balance without dust.
+     **/
+    MigrationsOngoing: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;

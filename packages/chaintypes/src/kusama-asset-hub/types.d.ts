@@ -3439,6 +3439,11 @@ export type PalletUtilityCall =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCall> } }
   /**
@@ -3471,6 +3476,11 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCall> } }
   /**
@@ -3499,6 +3509,11 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCall> } }
   /**
@@ -3538,6 +3553,11 @@ export type PalletUtilityCall =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'IfElse'; params: { main: AssetHubKusamaRuntimeRuntimeCall; fallback: AssetHubKusamaRuntimeRuntimeCall } }
   /**
@@ -3572,6 +3592,11 @@ export type PalletUtilityCallLike =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCallLike> } }
   /**
@@ -3604,6 +3629,11 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCallLike> } }
   /**
@@ -3632,6 +3662,11 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCallLike> } }
   /**
@@ -3671,6 +3706,11 @@ export type PalletUtilityCallLike =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | {
       name: 'IfElse';
@@ -4276,6 +4316,16 @@ export type PalletProxyCall =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -4460,6 +4510,16 @@ export type PalletProxyCallLike =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -11284,6 +11344,16 @@ export type PalletRecoveryCall =
    * The controller is not allowed to dispatch calls of the recovery pallet. Otherwise they
    * could mess with the recovery configuration and possibly cancel or slash attempts from
    * higher-priority friend groups.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | { name: 'ControlInheritedAccount'; params: { recovered: MultiAddress; call: AssetHubKusamaRuntimeRuntimeCall } }
   /**
@@ -11350,6 +11420,16 @@ export type PalletRecoveryCallLike =
    * The controller is not allowed to dispatch calls of the recovery pallet. Otherwise they
    * could mess with the recovery configuration and possibly cancel or slash attempts from
    * higher-priority friend groups.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ControlInheritedAccount';
@@ -23235,7 +23315,20 @@ export type PalletReviveError =
    * The logs of the ethereum transaction would exceed
    * [`limits::MAX_RECEIPT_LOGS_BYTES`] in its receipt.
    **/
-  | 'ReceiptTooLarge';
+  | 'ReceiptTooLarge'
+  /**
+   * The pallet's storage is not migrated: a multi-block migration is running, or the
+   * on-chain storage version is below the in-code one.
+   *
+   * Calls, instantiations, code upload and removal, `set_code` and their dry runs are
+   * refused during that time. A migration reads and rewrites deposits over several blocks
+   * and expects them to stay as it found them, and a row a migration has not moved yet
+   * reads as absent. A runtime that does not list the pallet's migrations has its contract
+   * calls refused. The read-only runtime APIs `code`, `balance`, `get_storage` and
+   * `get_storage_var_key` are served during that time and read such a row as absent: no
+   * code, `DoesntExist`, a balance without dust.
+   **/
+  | 'MigrationsOngoing';
 
 /**
  * Error types for the permit pallet.

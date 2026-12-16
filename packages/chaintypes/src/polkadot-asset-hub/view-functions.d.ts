@@ -15,6 +15,7 @@ import type {
   PalletAssetConversionError,
   PalletStakingAsyncRewardPot,
   PalletStakingAsyncRewardEraRewardAllocation,
+  PalletKillSwitchGroupInfo,
 } from './types.js';
 
 export interface ChainViewFunctions extends GenericChainViewFunctions {
@@ -377,6 +378,20 @@ export interface ChainViewFunctions extends GenericChainViewFunctions {
      * @param {number} era
      **/
     eraRewardAllocation: GenericViewFunction<(era: number) => Promise<PalletStakingAsyncRewardEraRewardAllocation>>;
+
+    /**
+     * Generic pallet view function
+     **/
+    [name: string]: GenericViewFunction;
+  };
+  /**
+   * Pallet `KillSwitch`'s view functions
+   **/
+  killSwitch: {
+    /**
+     * Every group the runtime offers, with its calls.
+     **/
+    pauseGroups: GenericViewFunction<() => Promise<Array<PalletKillSwitchGroupInfo>>>;
 
     /**
      * Generic pallet view function

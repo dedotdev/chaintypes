@@ -3647,6 +3647,20 @@ export interface ChainErrors extends GenericChainErrors {
     ReceiptTooLarge: GenericPalletError;
 
     /**
+     * The pallet's storage is not migrated: a multi-block migration is running, or the
+     * on-chain storage version is below the in-code one.
+     *
+     * Calls, instantiations, code upload and removal, `set_code` and their dry runs are
+     * refused during that time. A migration reads and rewrites deposits over several blocks
+     * and expects them to stay as it found them, and a row a migration has not moved yet
+     * reads as absent. A runtime that does not list the pallet's migrations has its contract
+     * calls refused. The read-only runtime APIs `code`, `balance`, `get_storage` and
+     * `get_storage_var_key` are served during that time and read such a row as absent: no
+     * code, `DoesntExist`, a balance without dust.
+     **/
+    MigrationsOngoing: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;
@@ -3950,6 +3964,90 @@ export interface ChainErrors extends GenericChainErrors {
      * A network suffix cannot be empty.
      **/
     EmptySuffix: GenericPalletError;
+
+    /**
+     * Generic pallet error
+     **/
+    [error: string]: GenericPalletError;
+  };
+  /**
+   * Pallet `TxPause`'s errors
+   **/
+  txPause: {
+    /**
+     * The call is paused.
+     **/
+    IsPaused: GenericPalletError;
+
+    /**
+     * The call is unpaused.
+     **/
+    IsUnpaused: GenericPalletError;
+
+    /**
+     * The call is whitelisted and cannot be paused.
+     **/
+    Unpausable: GenericPalletError;
+    NotFound: GenericPalletError;
+
+    /**
+     * Generic pallet error
+     **/
+    [error: string]: GenericPalletError;
+  };
+  /**
+   * Pallet `KillSwitch`'s errors
+   **/
+  killSwitch: {
+    /**
+     * The group doesn't exist or has no calls, or one of its calls can't be paused.
+     **/
+    NotPausable: GenericPalletError;
+
+    /**
+     * The call doesn't exist.
+     **/
+    InvalidCall: GenericPalletError;
+
+    /**
+     * The target is already paused at this level or higher.
+     **/
+    AlreadyPaused: GenericPalletError;
+
+    /**
+     * The target isn't paused.
+     **/
+    NotPaused: GenericPalletError;
+
+    /**
+     * The target's last pause ran out recently, and this level can't pause it again yet.
+     **/
+    CoolingDown: GenericPalletError;
+
+    /**
+     * The target has no cooldown.
+     **/
+    NoCooldown: GenericPalletError;
+
+    /**
+     * The pause is of a higher level than this origin can lift.
+     **/
+    LevelTooLow: GenericPalletError;
+
+    /**
+     * `TransactionPause` refused to pause one of the calls.
+     **/
+    PauseFailed: GenericPalletError;
+
+    /**
+     * There's no room left for another pause with an end.
+     **/
+    TooManyPauses: GenericPalletError;
+
+    /**
+     * The group pauses more than [`Config::MaxCallsPerTarget`] calls.
+     **/
+    TooManyCalls: GenericPalletError;
 
     /**
      * Generic pallet error

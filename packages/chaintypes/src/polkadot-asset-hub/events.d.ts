@@ -73,6 +73,7 @@ import type {
   IndivPalletDotnsGatewayChatKey,
   IndivPalletDotnsGatewayLink,
   AssetHubPolkadotRuntimeIndividualityRestrictedEntity,
+  PalletKillSwitchTarget,
 } from './types.js';
 
 export interface ChainEvents extends GenericChainEvents {
@@ -5429,6 +5430,81 @@ export interface ChainEvents extends GenericChainEvents {
      * [`pallet_transaction_payment::Event::TransactionFeePaid`].
      **/
     PgasFeePaid: GenericPalletEvent<'PgasAllowance', 'PGASFeePaid', { who: AccountId32; actualFee: bigint }>;
+
+    /**
+     * Generic pallet event
+     **/
+    [prop: string]: GenericPalletEvent;
+  };
+  /**
+   * Pallet `TxPause`'s events
+   **/
+  txPause: {
+    /**
+     * This pallet, or a specific call is now paused.
+     **/
+    CallPaused: GenericPalletEvent<'TxPause', 'CallPaused', { fullName: [Bytes, Bytes] }>;
+
+    /**
+     * This pallet, or a specific call is now unpaused.
+     **/
+    CallUnpaused: GenericPalletEvent<'TxPause', 'CallUnpaused', { fullName: [Bytes, Bytes] }>;
+
+    /**
+     * Generic pallet event
+     **/
+    [prop: string]: GenericPalletEvent;
+  };
+  /**
+   * Pallet `KillSwitch`'s events
+   **/
+  killSwitch: {
+    /**
+     * A target was paused.
+     **/
+    Paused: GenericPalletEvent<
+      'KillSwitch',
+      'Paused',
+      { target: PalletKillSwitchTarget; level: number; until?: number | undefined }
+    >;
+
+    /**
+     * A higher level took over a pause, or a renewable one renewed its own.
+     **/
+    Raised: GenericPalletEvent<
+      'KillSwitch',
+      'Raised',
+      { target: PalletKillSwitchTarget; level: number; until?: number | undefined }
+    >;
+
+    /**
+     * A pause was ended early by `level`. Until `cooldown_until`, only `level` or higher can
+     * pause the target again.
+     **/
+    Unpaused: GenericPalletEvent<
+      'KillSwitch',
+      'Unpaused',
+      { target: PalletKillSwitchTarget; level: number; cooldownUntil: number }
+    >;
+
+    /**
+     * A pause ran out and its calls work again. Until `cooldown_until`, only a level above
+     * `level` can pause the target again.
+     **/
+    Expired: GenericPalletEvent<
+      'KillSwitch',
+      'Expired',
+      { target: PalletKillSwitchTarget; level: number; cooldownUntil: number }
+    >;
+
+    /**
+     * `level` ended the cooldown of a target early.
+     **/
+    CooldownCleared: GenericPalletEvent<
+      'KillSwitch',
+      'CooldownCleared',
+      { target: PalletKillSwitchTarget; level: number }
+    >;
 
     /**
      * Generic pallet event

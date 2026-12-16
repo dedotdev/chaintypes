@@ -179,6 +179,10 @@ import type {
   IndivPalletDotnsGatewayAccountNameRecord,
   IndivPalletOriginRestrictionUsage,
   AssetHubPolkadotRuntimeIndividualityRestrictedEntity,
+  PalletKillSwitchPauseInfo,
+  PalletKillSwitchTarget,
+  PalletKillSwitchExpiry,
+  PalletKillSwitchCooldownInfo,
 } from './types.js';
 
 export interface ChainStorage extends GenericChainStorage {
@@ -4716,6 +4720,84 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<Bytes> =} callback
      **/
     networkSuffix: GenericStorageQuery<() => Bytes>;
+
+    /**
+     * Generic pallet storage query
+     **/
+    [storage: string]: GenericStorageQuery;
+  };
+  /**
+   * Pallet `TxPause`'s storage queries
+   **/
+  txPause: {
+    /**
+     * The set of calls that are explicitly paused.
+     *
+     * @param {[BytesLike, BytesLike]} arg
+     * @param {Callback<[] | undefined> =} callback
+     **/
+    pausedCalls: GenericStorageQuery<(arg: [BytesLike, BytesLike]) => [] | undefined, [Bytes, Bytes]>;
+
+    /**
+     * Generic pallet storage query
+     **/
+    [storage: string]: GenericStorageQuery;
+  };
+  /**
+   * Pallet `KillSwitch`'s storage queries
+   **/
+  killSwitch: {
+    /**
+     * Active pauses.
+     *
+     * @param {PalletKillSwitchTarget} arg
+     * @param {Callback<PalletKillSwitchPauseInfo | undefined> =} callback
+     **/
+    pauses: GenericStorageQuery<
+      (arg: PalletKillSwitchTarget) => PalletKillSwitchPauseInfo | undefined,
+      PalletKillSwitchTarget
+    >;
+
+    /**
+     * The target of each active pause, by id.
+     *
+     * @param {number} arg
+     * @param {Callback<PalletKillSwitchTarget | undefined> =} callback
+     **/
+    pauseTargets: GenericStorageQuery<(arg: number) => PalletKillSwitchTarget | undefined, number>;
+
+    /**
+     * The id the next pause gets.
+     *
+     * @param {Callback<number> =} callback
+     **/
+    nextPauseId: GenericStorageQuery<() => number>;
+
+    /**
+     * Pauses that end by themselves, sorted by the block they end at.
+     *
+     * @param {Callback<Array<PalletKillSwitchExpiry>> =} callback
+     **/
+    expiries: GenericStorageQuery<() => Array<PalletKillSwitchExpiry>>;
+
+    /**
+     * How many active pauses hold each call. A call is only unpaused once none do.
+     *
+     * @param {[BytesLike, BytesLike]} arg
+     * @param {Callback<number> =} callback
+     **/
+    pausedCalls: GenericStorageQuery<(arg: [BytesLike, BytesLike]) => number, [Bytes, Bytes]>;
+
+    /**
+     * Targets whose pause ran out recently. Cleaned up the next time the target is paused.
+     *
+     * @param {PalletKillSwitchTarget} arg
+     * @param {Callback<PalletKillSwitchCooldownInfo | undefined> =} callback
+     **/
+    cooldowns: GenericStorageQuery<
+      (arg: PalletKillSwitchTarget) => PalletKillSwitchCooldownInfo | undefined,
+      PalletKillSwitchTarget
+    >;
 
     /**
      * Generic pallet storage query

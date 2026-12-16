@@ -3783,6 +3783,11 @@ export type PalletUtilityCall =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<PolkadotRuntimeRuntimeCall> } }
   /**
@@ -3815,6 +3820,11 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<PolkadotRuntimeRuntimeCall> } }
   /**
@@ -3840,6 +3850,11 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<PolkadotRuntimeRuntimeCall> } }
   /**
@@ -3879,6 +3894,11 @@ export type PalletUtilityCall =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'IfElse'; params: { main: PolkadotRuntimeRuntimeCall; fallback: PolkadotRuntimeRuntimeCall } }
   /**
@@ -3910,6 +3930,11 @@ export type PalletUtilityCallLike =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<PolkadotRuntimeRuntimeCallLike> } }
   /**
@@ -3942,6 +3967,11 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<PolkadotRuntimeRuntimeCallLike> } }
   /**
@@ -3967,6 +3997,11 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<PolkadotRuntimeRuntimeCallLike> } }
   /**
@@ -4006,6 +4041,11 @@ export type PalletUtilityCallLike =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'IfElse'; params: { main: PolkadotRuntimeRuntimeCallLike; fallback: PolkadotRuntimeRuntimeCallLike } }
   /**
@@ -4185,6 +4225,16 @@ export type PalletProxyCall =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -4369,6 +4419,16 @@ export type PalletProxyCallLike =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';

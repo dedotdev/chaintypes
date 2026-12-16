@@ -109,6 +109,7 @@ import type {
   IndivPalletDotnsGatewayChatKey,
   IndivPalletDotnsGatewayLink,
   AssetHubPolkadotRuntimeIndividualityRestrictedEntity,
+  PalletKillSwitchTarget,
 } from './types.js';
 
 export type ChainSubmittableExtrinsic<
@@ -3197,6 +3198,11 @@ export interface ChainTx<
      * and the error of the failed call. If all were successful, then the `BatchCompleted`
      * event is deposited.
      *
+     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+     * calls that weigh their inner calls while dispatching them (see
+     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+     * without being weighed, and no weight is refunded unless all of them report theirs.
+     *
      * @param {Array<AssetHubPolkadotRuntimeRuntimeCallLike>} calls
      **/
     batch: GenericTxCall<
@@ -3261,6 +3267,11 @@ export interface ChainTx<
      * ## Complexity
      * - O(C) where C is the number of calls to be batched.
      *
+     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+     * calls that weigh their inner calls while dispatching them (see
+     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+     * without being weighed, and no weight is refunded unless all of them report theirs.
+     *
      * @param {Array<AssetHubPolkadotRuntimeRuntimeCallLike>} calls
      **/
     batchAll: GenericTxCall<
@@ -3317,6 +3328,11 @@ export interface ChainTx<
      *
      * ## Complexity
      * - O(C) where C is the number of calls to be batched.
+     *
+     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+     * calls that weigh their inner calls while dispatching them (see
+     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+     * without being weighed, and no weight is refunded unless all of them report theirs.
      *
      * @param {Array<AssetHubPolkadotRuntimeRuntimeCallLike>} calls
      **/
@@ -3388,6 +3404,11 @@ export interface ChainTx<
      * ## Use Case
      * - Some use cases might involve submitting a `batch` type call in either main, fallback
      * or both.
+     *
+     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+     * calls that weigh their inner calls while dispatching them (see
+     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+     * without being weighed, and no weight is refunded unless all of them report theirs.
      *
      * @param {AssetHubPolkadotRuntimeRuntimeCallLike} main
      * @param {AssetHubPolkadotRuntimeRuntimeCallLike} fallback
@@ -4045,6 +4066,16 @@ export interface ChainTx<
      * - `real`: The account that the proxy will make a call on behalf of.
      * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
      * - `call`: The call to be made by the `real` account.
+     *
+     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+     * so computing it never encodes `call`. The weight actually used is reported with the
+     * real length of `call`, so the difference is refunded.
+     *
+     * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+     * levels of calls that weigh their inner call (see
+     * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+     * without being weighed. If it then reports no actual weight, none is reported here
+     * either, and the weight charged before dispatch stands.
      *
      * @param {MultiAddressLike} delegate
      * @param {MultiAddressLike} real
@@ -17005,6 +17036,127 @@ export interface ChainTx<
           palletCall: {
             name: 'SetNetworkSuffix';
             params: { networkSuffix: BytesLike };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Generic pallet tx call
+     **/
+    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
+  };
+  /**
+   * Pallet `TxPause`'s transaction calls
+   **/
+  txPause: {
+    /**
+     * Pause a call.
+     *
+     * Can only be called by [`Config::PauseOrigin`].
+     * Emits an [`Event::CallPaused`] event on success.
+     *
+     * @param {[BytesLike, BytesLike]} fullName
+     **/
+    pause: GenericTxCall<
+      (fullName: [BytesLike, BytesLike]) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'TxPause';
+          palletCall: {
+            name: 'Pause';
+            params: { fullName: [BytesLike, BytesLike] };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Un-pause a call.
+     *
+     * Can only be called by [`Config::UnpauseOrigin`].
+     * Emits an [`Event::CallUnpaused`] event on success.
+     *
+     * @param {[BytesLike, BytesLike]} ident
+     **/
+    unpause: GenericTxCall<
+      (ident: [BytesLike, BytesLike]) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'TxPause';
+          palletCall: {
+            name: 'Unpause';
+            params: { ident: [BytesLike, BytesLike] };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Generic pallet tx call
+     **/
+    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
+  };
+  /**
+   * Pallet `KillSwitch`'s transaction calls
+   **/
+  killSwitch: {
+    /**
+     * Pause `target`, or raise its pause to the origin's level.
+     *
+     * A new pause lasts as long as the origin's [`PauseRight`] says. Raising a pause moves
+     * its end to that long from now, unless it already ends later. The call carries no block
+     * number, so everyone who wants the same pause submits the same call.
+     *
+     * @param {PalletKillSwitchTarget} target
+     **/
+    pause: GenericTxCall<
+      (target: PalletKillSwitchTarget) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'KillSwitch';
+          palletCall: {
+            name: 'Pause';
+            params: { target: PalletKillSwitchTarget };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * End a pause early. The origin's level has to be at least the pause's.
+     *
+     * The levels below the origin's can't pause the target again for [`Config::Cooldown`].
+     *
+     * @param {PalletKillSwitchTarget} target
+     **/
+    unpause: GenericTxCall<
+      (target: PalletKillSwitchTarget) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'KillSwitch';
+          palletCall: {
+            name: 'Unpause';
+            params: { target: PalletKillSwitchTarget };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * End the cooldown of `target` early, so the levels below can pause it again. The
+     * origin's level has to be higher than the cooldown's.
+     *
+     * @param {PalletKillSwitchTarget} target
+     **/
+    clearCooldown: GenericTxCall<
+      (target: PalletKillSwitchTarget) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'KillSwitch';
+          palletCall: {
+            name: 'ClearCooldown';
+            params: { target: PalletKillSwitchTarget };
           };
         },
         ChainKnownTypes

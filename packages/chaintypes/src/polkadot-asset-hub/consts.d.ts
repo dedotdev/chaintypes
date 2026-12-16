@@ -2177,6 +2177,41 @@ export interface ChainConsts extends GenericChainConsts {
     [name: string]: any;
   };
   /**
+   * Pallet `TxPause`'s constants
+   **/
+  txPause: {
+    /**
+     * Maximum length for pallet name and call name SCALE encoded string names.
+     *
+     * TOO LONG NAMES WILL BE TREATED AS PAUSED.
+     **/
+    maxNameLen: number;
+
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
+   * Pallet `KillSwitch`'s constants
+   **/
+  killSwitch: {
+    /**
+     * How many calls one group can pause.
+     **/
+    maxCallsPerTarget: number;
+
+    /**
+     * How many pauses with an end can be active at once, groups and single calls together.
+     **/
+    maxActivePauses: number;
+
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
    * Pallet `AhOps`'s constants
    **/
   ahOps: {

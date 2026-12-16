@@ -86,6 +86,8 @@ export type AssetHubPolkadotRuntimeRuntimeCall =
   | { pallet: 'DotnsGateway'; palletCall: IndivPalletDotnsGatewayCall }
   | { pallet: 'OriginRestriction'; palletCall: IndivPalletOriginRestrictionCall }
   | { pallet: 'NetworkSuffix'; palletCall: IndivPalletNetworkSuffixCall }
+  | { pallet: 'TxPause'; palletCall: PalletTxPauseCall }
+  | { pallet: 'KillSwitch'; palletCall: PalletKillSwitchCall }
   | { pallet: 'AhOps'; palletCall: PalletAhOpsCall };
 
 export type AssetHubPolkadotRuntimeRuntimeCallLike =
@@ -145,6 +147,8 @@ export type AssetHubPolkadotRuntimeRuntimeCallLike =
   | { pallet: 'DotnsGateway'; palletCall: IndivPalletDotnsGatewayCallLike }
   | { pallet: 'OriginRestriction'; palletCall: IndivPalletOriginRestrictionCallLike }
   | { pallet: 'NetworkSuffix'; palletCall: IndivPalletNetworkSuffixCallLike }
+  | { pallet: 'TxPause'; palletCall: PalletTxPauseCallLike }
+  | { pallet: 'KillSwitch'; palletCall: PalletKillSwitchCallLike }
   | { pallet: 'AhOps'; palletCall: PalletAhOpsCallLike };
 
 /**
@@ -768,7 +772,8 @@ export type AssetHubPolkadotRuntimeRuntimeParameters =
   | { type: 'Scheduler'; value: AssetHubPolkadotRuntimeDynamicParamsSchedulerParameters }
   | { type: 'MessageQueue'; value: AssetHubPolkadotRuntimeDynamicParamsMessageQueueParameters }
   | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParameters }
-  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParameters };
+  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParameters }
+  | { type: 'KillSwitch'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchParameters };
 
 export type AssetHubPolkadotRuntimeDynamicParamsStakingElectionParameters =
   | { type: 'SignedPhase'; value: [AssetHubPolkadotRuntimeDynamicParamsStakingElectionSignedPhase, number | undefined] }
@@ -939,6 +944,35 @@ export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParameters = {
 };
 
 export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationEnabled = {};
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchParameters =
+  | {
+      type: 'BotPauseDuration';
+      value: [AssetHubPolkadotRuntimeDynamicParamsKillSwitchBotPauseDuration, number | undefined];
+    }
+  | {
+      type: 'FastPauseDuration';
+      value: [AssetHubPolkadotRuntimeDynamicParamsKillSwitchFastPauseDuration, number | undefined];
+    }
+  | {
+      type: 'WidePauseDuration';
+      value: [AssetHubPolkadotRuntimeDynamicParamsKillSwitchWidePauseDuration, number | undefined];
+    }
+  | {
+      type: 'FellowshipPauseDuration';
+      value: [AssetHubPolkadotRuntimeDynamicParamsKillSwitchFellowshipPauseDuration, number | undefined];
+    }
+  | { type: 'Cooldown'; value: [AssetHubPolkadotRuntimeDynamicParamsKillSwitchCooldown, number | undefined] };
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchBotPauseDuration = {};
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchFastPauseDuration = {};
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchWidePauseDuration = {};
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchFellowshipPauseDuration = {};
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchCooldown = {};
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -3711,6 +3745,11 @@ export type PalletUtilityCall =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<AssetHubPolkadotRuntimeRuntimeCall> } }
   /**
@@ -3743,6 +3782,11 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<AssetHubPolkadotRuntimeRuntimeCall> } }
   /**
@@ -3771,6 +3815,11 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<AssetHubPolkadotRuntimeRuntimeCall> } }
   /**
@@ -3810,6 +3859,11 @@ export type PalletUtilityCall =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | {
       name: 'IfElse';
@@ -3847,6 +3901,11 @@ export type PalletUtilityCallLike =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<AssetHubPolkadotRuntimeRuntimeCallLike> } }
   /**
@@ -3879,6 +3938,11 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<AssetHubPolkadotRuntimeRuntimeCallLike> } }
   /**
@@ -3907,6 +3971,11 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<AssetHubPolkadotRuntimeRuntimeCallLike> } }
   /**
@@ -3946,6 +4015,11 @@ export type PalletUtilityCallLike =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
+   *
+   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
+   * calls that weigh their inner calls while dispatching them (see
+   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
+   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | {
       name: 'IfElse';
@@ -4569,6 +4643,16 @@ export type PalletProxyCall =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -4753,6 +4837,16 @@ export type PalletProxyCallLike =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
+   *
+   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
+   * so computing it never encodes `call`. The weight actually used is reported with the
+   * real length of `call`, so the difference is refunded.
+   *
+   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
+   * levels of calls that weigh their inner call (see
+   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
+   * without being weighed. If it then reports no actual weight, none is reported here
+   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -17774,6 +17868,98 @@ export type IndivPalletNetworkSuffixCallLike =
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
  **/
+export type PalletTxPauseCall =
+  /**
+   * Pause a call.
+   *
+   * Can only be called by [`Config::PauseOrigin`].
+   * Emits an [`Event::CallPaused`] event on success.
+   **/
+  | { name: 'Pause'; params: { fullName: [Bytes, Bytes] } }
+  /**
+   * Un-pause a call.
+   *
+   * Can only be called by [`Config::UnpauseOrigin`].
+   * Emits an [`Event::CallUnpaused`] event on success.
+   **/
+  | { name: 'Unpause'; params: { ident: [Bytes, Bytes] } };
+
+export type PalletTxPauseCallLike =
+  /**
+   * Pause a call.
+   *
+   * Can only be called by [`Config::PauseOrigin`].
+   * Emits an [`Event::CallPaused`] event on success.
+   **/
+  | { name: 'Pause'; params: { fullName: [BytesLike, BytesLike] } }
+  /**
+   * Un-pause a call.
+   *
+   * Can only be called by [`Config::UnpauseOrigin`].
+   * Emits an [`Event::CallUnpaused`] event on success.
+   **/
+  | { name: 'Unpause'; params: { ident: [BytesLike, BytesLike] } };
+
+/**
+ * Contains a variant per dispatchable extrinsic that this pallet has.
+ **/
+export type PalletKillSwitchCall =
+  /**
+   * Pause `target`, or raise its pause to the origin's level.
+   *
+   * A new pause lasts as long as the origin's [`PauseRight`] says. Raising a pause moves
+   * its end to that long from now, unless it already ends later. The call carries no block
+   * number, so everyone who wants the same pause submits the same call.
+   **/
+  | { name: 'Pause'; params: { target: PalletKillSwitchTarget } }
+  /**
+   * End a pause early. The origin's level has to be at least the pause's.
+   *
+   * The levels below the origin's can't pause the target again for [`Config::Cooldown`].
+   **/
+  | { name: 'Unpause'; params: { target: PalletKillSwitchTarget } }
+  /**
+   * End the cooldown of `target` early, so the levels below can pause it again. The
+   * origin's level has to be higher than the cooldown's.
+   **/
+  | { name: 'ClearCooldown'; params: { target: PalletKillSwitchTarget } };
+
+export type PalletKillSwitchCallLike =
+  /**
+   * Pause `target`, or raise its pause to the origin's level.
+   *
+   * A new pause lasts as long as the origin's [`PauseRight`] says. Raising a pause moves
+   * its end to that long from now, unless it already ends later. The call carries no block
+   * number, so everyone who wants the same pause submits the same call.
+   **/
+  | { name: 'Pause'; params: { target: PalletKillSwitchTarget } }
+  /**
+   * End a pause early. The origin's level has to be at least the pause's.
+   *
+   * The levels below the origin's can't pause the target again for [`Config::Cooldown`].
+   **/
+  | { name: 'Unpause'; params: { target: PalletKillSwitchTarget } }
+  /**
+   * End the cooldown of `target` early, so the levels below can pause it again. The
+   * origin's level has to be higher than the cooldown's.
+   **/
+  | { name: 'ClearCooldown'; params: { target: PalletKillSwitchTarget } };
+
+export type PalletKillSwitchTarget =
+  | { type: 'Group'; value: AssetHubPolkadotRuntimeKillSwitchKillSwitchGroup }
+  | { type: 'Call'; value: [Bytes, Bytes] };
+
+export type AssetHubPolkadotRuntimeKillSwitchKillSwitchGroup =
+  | 'PsmMint'
+  | 'Swaps'
+  | 'AssetTransfers'
+  | 'XcmTransfers'
+  | 'PsmRedeem'
+  | 'Staking';
+
+/**
+ * Contains a variant per dispatchable extrinsic that this pallet has.
+ **/
 export type PalletAhOpsCall =
   /**
    * Unreserve the deposit that was taken for creating a crowdloan.
@@ -18079,6 +18265,8 @@ export type AssetHubPolkadotRuntimeRuntimeEvent =
   | { pallet: 'OriginRestriction'; palletEvent: IndivPalletOriginRestrictionEvent }
   | { pallet: 'NetworkSuffix'; palletEvent: IndivPalletNetworkSuffixEvent }
   | { pallet: 'PgasAllowance'; palletEvent: PalletPgasAllowanceEvent }
+  | { pallet: 'TxPause'; palletEvent: PalletTxPauseEvent }
+  | { pallet: 'KillSwitch'; palletEvent: PalletKillSwitchEvent }
   | { pallet: 'AhOps'; palletEvent: PalletAhOpsEvent };
 
 /**
@@ -18288,7 +18476,8 @@ export type AssetHubPolkadotRuntimeRuntimeParametersKey =
   | { type: 'Scheduler'; value: AssetHubPolkadotRuntimeDynamicParamsSchedulerParametersKey }
   | { type: 'MessageQueue'; value: AssetHubPolkadotRuntimeDynamicParamsMessageQueueParametersKey }
   | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersKey }
-  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersKey };
+  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersKey }
+  | { type: 'KillSwitch'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchParametersKey };
 
 export type AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersKey =
   | { type: 'SignedPhase'; value: AssetHubPolkadotRuntimeDynamicParamsStakingElectionSignedPhase }
@@ -18352,12 +18541,20 @@ export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersKey 
   value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationEnabled;
 };
 
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchParametersKey =
+  | { type: 'BotPauseDuration'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchBotPauseDuration }
+  | { type: 'FastPauseDuration'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchFastPauseDuration }
+  | { type: 'WidePauseDuration'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchWidePauseDuration }
+  | { type: 'FellowshipPauseDuration'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchFellowshipPauseDuration }
+  | { type: 'Cooldown'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchCooldown };
+
 export type AssetHubPolkadotRuntimeRuntimeParametersValue =
   | { type: 'StakingElection'; value: AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersValue }
   | { type: 'Scheduler'; value: AssetHubPolkadotRuntimeDynamicParamsSchedulerParametersValue }
   | { type: 'MessageQueue'; value: AssetHubPolkadotRuntimeDynamicParamsMessageQueueParametersValue }
   | { type: 'Individuality'; value: AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersValue }
-  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersValue };
+  | { type: 'ValidatorCollation'; value: AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersValue }
+  | { type: 'KillSwitch'; value: AssetHubPolkadotRuntimeDynamicParamsKillSwitchParametersValue };
 
 export type AssetHubPolkadotRuntimeDynamicParamsStakingElectionParametersValue =
   | { type: 'SignedPhase'; value: number }
@@ -18393,6 +18590,13 @@ export type AssetHubPolkadotRuntimeDynamicParamsIndividualityParametersValue =
   | { type: 'MaxStaleAliasBatch'; value: number };
 
 export type AssetHubPolkadotRuntimeDynamicParamsValidatorCollationParametersValue = { type: 'Enabled'; value: boolean };
+
+export type AssetHubPolkadotRuntimeDynamicParamsKillSwitchParametersValue =
+  | { type: 'BotPauseDuration'; value: number }
+  | { type: 'FastPauseDuration'; value: number }
+  | { type: 'WidePauseDuration'; value: number }
+  | { type: 'FellowshipPauseDuration'; value: number }
+  | { type: 'Cooldown'; value: number };
 
 /**
  * The `Event` enum of this pallet
@@ -22140,6 +22344,46 @@ export type PalletPgasAllowanceEvent =
 /**
  * The `Event` enum of this pallet
  **/
+export type PalletTxPauseEvent =
+  /**
+   * This pallet, or a specific call is now paused.
+   **/
+  | { name: 'CallPaused'; data: { fullName: [Bytes, Bytes] } }
+  /**
+   * This pallet, or a specific call is now unpaused.
+   **/
+  | { name: 'CallUnpaused'; data: { fullName: [Bytes, Bytes] } };
+
+/**
+ * The `Event` enum of this pallet
+ **/
+export type PalletKillSwitchEvent =
+  /**
+   * A target was paused.
+   **/
+  | { name: 'Paused'; data: { target: PalletKillSwitchTarget; level: number; until?: number | undefined } }
+  /**
+   * A higher level took over a pause, or a renewable one renewed its own.
+   **/
+  | { name: 'Raised'; data: { target: PalletKillSwitchTarget; level: number; until?: number | undefined } }
+  /**
+   * A pause was ended early by `level`. Until `cooldown_until`, only `level` or higher can
+   * pause the target again.
+   **/
+  | { name: 'Unpaused'; data: { target: PalletKillSwitchTarget; level: number; cooldownUntil: number } }
+  /**
+   * A pause ran out and its calls work again. Until `cooldown_until`, only a level above
+   * `level` can pause the target again.
+   **/
+  | { name: 'Expired'; data: { target: PalletKillSwitchTarget; level: number; cooldownUntil: number } }
+  /**
+   * `level` ended the cooldown of a target early.
+   **/
+  | { name: 'CooldownCleared'; data: { target: PalletKillSwitchTarget; level: number } };
+
+/**
+ * The `Event` enum of this pallet
+ **/
 export type PalletAhOpsEvent =
   /**
    * Some lease reserve could not be unreserved and needs manual cleanup.
@@ -25880,7 +26124,20 @@ export type PalletReviveError =
    * The logs of the ethereum transaction would exceed
    * [`limits::MAX_RECEIPT_LOGS_BYTES`] in its receipt.
    **/
-  | 'ReceiptTooLarge';
+  | 'ReceiptTooLarge'
+  /**
+   * The pallet's storage is not migrated: a multi-block migration is running, or the
+   * on-chain storage version is below the in-code one.
+   *
+   * Calls, instantiations, code upload and removal, `set_code` and their dry runs are
+   * refused during that time. A migration reads and rewrites deposits over several blocks
+   * and expects them to stay as it found them, and a row a migration has not moved yet
+   * reads as absent. A runtime that does not list the pallet's migrations has its contract
+   * calls refused. The read-only runtime APIs `code`, `balance`, `get_storage` and
+   * `get_storage_var_key` are served during that time and read such a row as absent: no
+   * code, `DoesntExist`, a balance without dust.
+   **/
+  | 'MigrationsOngoing';
 
 /**
  * Error types for the permit pallet.
@@ -26179,6 +26436,85 @@ export type IndivPalletNetworkSuffixError =
    * A network suffix cannot be empty.
    **/
   'EmptySuffix';
+
+/**
+ * The `Error` enum of this pallet.
+ **/
+export type PalletTxPauseError =
+  /**
+   * The call is paused.
+   **/
+  | 'IsPaused'
+  /**
+   * The call is unpaused.
+   **/
+  | 'IsUnpaused'
+  /**
+   * The call is whitelisted and cannot be paused.
+   **/
+  | 'Unpausable'
+  | 'NotFound';
+
+export type PalletKillSwitchPauseInfo = {
+  id: number;
+  calls: Array<[Bytes, Bytes]>;
+  until?: number | undefined;
+  level: number;
+};
+
+export type PalletKillSwitchExpiry = { at: number; id: number };
+
+export type PalletKillSwitchCooldownInfo = { level: number; until: number };
+
+/**
+ * The `Error` enum of this pallet.
+ **/
+export type PalletKillSwitchError =
+  /**
+   * The group doesn't exist or has no calls, or one of its calls can't be paused.
+   **/
+  | 'NotPausable'
+  /**
+   * The call doesn't exist.
+   **/
+  | 'InvalidCall'
+  /**
+   * The target is already paused at this level or higher.
+   **/
+  | 'AlreadyPaused'
+  /**
+   * The target isn't paused.
+   **/
+  | 'NotPaused'
+  /**
+   * The target's last pause ran out recently, and this level can't pause it again yet.
+   **/
+  | 'CoolingDown'
+  /**
+   * The target has no cooldown.
+   **/
+  | 'NoCooldown'
+  /**
+   * The pause is of a higher level than this origin can lift.
+   **/
+  | 'LevelTooLow'
+  /**
+   * `TransactionPause` refused to pause one of the calls.
+   **/
+  | 'PauseFailed'
+  /**
+   * There's no room left for another pause with an end.
+   **/
+  | 'TooManyPauses'
+  /**
+   * The group pauses more than [`Config::MaxCallsPerTarget`] calls.
+   **/
+  | 'TooManyCalls';
+
+export type PalletKillSwitchGroupInfo = {
+  group: AssetHubPolkadotRuntimeKillSwitchKillSwitchGroup;
+  calls: Array<[Bytes, Bytes]>;
+};
 
 /**
  * The `Error` enum of this pallet.
@@ -27349,4 +27685,6 @@ export type AssetHubPolkadotRuntimeRuntimeError =
   | { pallet: 'DotnsGateway'; palletError: IndivPalletDotnsGatewayError }
   | { pallet: 'OriginRestriction'; palletError: IndivPalletOriginRestrictionError }
   | { pallet: 'NetworkSuffix'; palletError: IndivPalletNetworkSuffixError }
+  | { pallet: 'TxPause'; palletError: PalletTxPauseError }
+  | { pallet: 'KillSwitch'; palletError: PalletKillSwitchError }
   | { pallet: 'AhOps'; palletError: PalletAhOpsError };

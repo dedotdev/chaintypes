@@ -30,6 +30,7 @@ import type {
   CumulusPalletParachainSystemParachainInherentInboundMessagesData,
   PalletMigrationsMigrationCursor,
   PalletMigrationsHistoricCleanupSelector,
+  AssetHubWestendRuntimeRuntimeCall,
   SpWeightsWeightV2Weight,
   PalletBalancesAdjustmentDirection,
   PalletVestingVestingInfo,
@@ -71,15 +72,6 @@ import type {
   PalletReviveEvmApiTransactionAuthorizationListEntry,
   FrameSupportScheduleDispatchTime,
   PalletPsmCircuitBreakerLevel,
-  SpPriceOracleSignedPriceReport,
-  PalletPriceOracleParameters,
-  PalletPriceOraclePause,
-  SpPriceOracleMarketVenueId,
-  PalletPriceOracleRegistryVenue,
-  SpPriceOracleMarketMarketId,
-  PalletPriceOracleRegistryStoredMarket,
-  SpPriceOraclePairId,
-  PalletPriceOraclePairConfig,
   PalletStateTrieMigrationMigrationLimits,
   PalletStateTrieMigrationMigrationTask,
   PalletStateTrieMigrationProgress,
@@ -703,14 +695,14 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     schedule: GenericTxCall<
       (
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -720,7 +712,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -760,7 +752,7 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     scheduleNamed: GenericTxCall<
       (
@@ -768,7 +760,7 @@ export interface ChainTx<
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -779,7 +771,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -811,14 +803,14 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     scheduleAfter: GenericTxCall<
       (
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -828,7 +820,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -843,7 +835,7 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     scheduleNamedAfter: GenericTxCall<
       (
@@ -851,7 +843,7 @@ export interface ChainTx<
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -862,7 +854,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -997,15 +989,15 @@ export interface ChainTx<
     /**
      * Authenticates the sudo key and dispatches a function call with `Root` origin.
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     sudo: GenericTxCall<
-      (call: AssetHubWestendRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: AssetHubWestendRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Sudo';
           palletCall: {
             name: 'Sudo';
-            params: { call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -1019,19 +1011,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Signed_.
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     sudoUncheckedWeight: GenericTxCall<
       (
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Sudo';
           palletCall: {
             name: 'SudoUncheckedWeight';
-            params: { call: AssetHubWestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: AssetHubWestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -1064,18 +1056,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {MultiAddressLike} who
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     sudoAs: GenericTxCall<
       (
         who: MultiAddressLike,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Sudo';
           palletCall: {
             name: 'SudoAs';
-            params: { who: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { who: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2620,9 +2612,14 @@ export interface ChainTx<
      * Claims assets trapped on this pallet because of leftover assets during XCM execution.
      *
      * - `origin`: Anyone can call this extrinsic.
-     * - `assets`: The exact assets that were trapped. Use the version to specify what version
-     * was the latest when they were trapped.
+     * - `assets`: The assets to claim. Use the version to specify what version was the latest
+     * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+     * assets that were trapped.
      * - `beneficiary`: The location/account where the claimed assets will be deposited.
+     *
+     * This also claims traps made before trapped assets were held by the trap account (see
+     * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+     * together with any assets still unclaimed in them.
      *
      * The weight of this call is linear in the number of assets claimed.
      *
@@ -3058,18 +3055,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {number} index
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     asDerivative: GenericTxCall<
       (
         index: number,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'AsDerivative';
-            params: { index: number; call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { index: number; call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3115,18 +3112,18 @@ export interface ChainTx<
      * - O(1).
      *
      * @param {AssetHubWestendRuntimeOriginCaller} asOrigin
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     dispatchAs: GenericTxCall<
       (
         asOrigin: AssetHubWestendRuntimeOriginCaller,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAs';
-            params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3171,19 +3168,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     withWeight: GenericTxCall<
       (
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'WithWeight';
-            params: { call: AssetHubWestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: AssetHubWestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -3215,19 +3212,19 @@ export interface ChainTx<
      * - Some use cases might involve submitting a `batch` type call in either main, fallback
      * or both.
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} main
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} fallback
+     * @param {AssetHubWestendRuntimeRuntimeCall} main
+     * @param {AssetHubWestendRuntimeRuntimeCall} fallback
      **/
     ifElse: GenericTxCall<
       (
-        main: AssetHubWestendRuntimeRuntimeCallLike,
-        fallback: AssetHubWestendRuntimeRuntimeCallLike,
+        main: AssetHubWestendRuntimeRuntimeCall,
+        fallback: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'IfElse';
-            params: { main: AssetHubWestendRuntimeRuntimeCallLike; fallback: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { main: AssetHubWestendRuntimeRuntimeCall; fallback: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3242,18 +3239,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Root_.
      *
      * @param {AssetHubWestendRuntimeOriginCaller} asOrigin
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     dispatchAsFallible: GenericTxCall<
       (
         asOrigin: AssetHubWestendRuntimeOriginCaller,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAsFallible';
-            params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3284,18 +3281,18 @@ export interface ChainTx<
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
      * @param {Array<AccountId32Like>} otherSignatories
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     asMultiThreshold1: GenericTxCall<
       (
         otherSignatories: Array<AccountId32Like>,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Multisig';
           palletCall: {
             name: 'AsMultiThreshold1';
-            params: { otherSignatories: Array<AccountId32Like>; call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { otherSignatories: Array<AccountId32Like>; call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3349,7 +3346,7 @@ export interface ChainTx<
      * @param {number} threshold
      * @param {Array<AccountId32Like>} otherSignatories
      * @param {PalletMultisigTimepoint | undefined} maybeTimepoint
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} maxWeight
      **/
     asMulti: GenericTxCall<
@@ -3357,7 +3354,7 @@ export interface ChainTx<
         threshold: number,
         otherSignatories: Array<AccountId32Like>,
         maybeTimepoint: PalletMultisigTimepoint | undefined,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
         maxWeight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
@@ -3368,7 +3365,7 @@ export interface ChainTx<
               threshold: number;
               otherSignatories: Array<AccountId32Like>;
               maybeTimepoint: PalletMultisigTimepoint | undefined;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
               maxWeight: SpWeightsWeightV2Weight;
             };
           };
@@ -3557,13 +3554,13 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {AssetHubWestendRuntimeProxyType | undefined} forceProxyType
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     proxy: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: AssetHubWestendRuntimeProxyType | undefined,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -3572,7 +3569,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: AssetHubWestendRuntimeProxyType | undefined;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -3867,14 +3864,14 @@ export interface ChainTx<
      * @param {MultiAddressLike} delegate
      * @param {MultiAddressLike} real
      * @param {AssetHubWestendRuntimeProxyType | undefined} forceProxyType
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     proxyAnnounced: GenericTxCall<
       (
         delegate: MultiAddressLike,
         real: MultiAddressLike,
         forceProxyType: AssetHubWestendRuntimeProxyType | undefined,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -3884,7 +3881,7 @@ export interface ChainTx<
               delegate: MultiAddressLike;
               real: MultiAddressLike;
               forceProxyType: AssetHubWestendRuntimeProxyType | undefined;
-              call: AssetHubWestendRuntimeRuntimeCallLike;
+              call: AssetHubWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -4159,18 +4156,18 @@ export interface ChainTx<
      * higher-priority friend groups.
      *
      * @param {MultiAddressLike} recovered
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     controlInheritedAccount: GenericTxCall<
       (
         recovered: MultiAddressLike,
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Recovery';
           palletCall: {
             name: 'ControlInheritedAccount';
-            params: { recovered: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { recovered: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -11188,19 +11185,19 @@ export interface ChainTx<
      * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
      * `call` succeeds.
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      * @param {BytesLike} transactionEncoded
      **/
     ethSubstrateCall: GenericTxCall<
       (
-        call: AssetHubWestendRuntimeRuntimeCallLike,
+        call: AssetHubWestendRuntimeRuntimeCall,
         transactionEncoded: BytesLike,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Revive';
           palletCall: {
             name: 'EthSubstrateCall';
-            params: { call: AssetHubWestendRuntimeRuntimeCallLike; transactionEncoded: BytesLike };
+            params: { call: AssetHubWestendRuntimeRuntimeCall; transactionEncoded: BytesLike };
           };
         },
         ChainKnownTypes
@@ -11363,15 +11360,15 @@ export interface ChainTx<
      * is the `AccountId20` with the last 12 bytes set to `0xEE`. This is essentially a
      * recovery function in case an `AccountId20` was used without creating a mapping first.
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     dispatchAsFallbackAccount: GenericTxCall<
-      (call: AssetHubWestendRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: AssetHubWestendRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Revive';
           palletCall: {
             name: 'DispatchAsFallbackAccount';
-            params: { call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -11659,7 +11656,7 @@ export interface ChainTx<
      * ## Details
      *
      * Transfers `external_amount` of `external_asset` from the caller to the
-     * `internal_asset`'s PSM reserve account, then mints `internal_asset` to the
+     * `internal_asset`'s PSM reserve account and mints `internal_asset` to the
      * caller minus the minting fee. The fee is calculated using ceiling rounding
      * (`mul_ceil`), ensuring the protocol never undercharges. The fee is
      * transferred to [`PsmInfo::fee_destination`] of the targeted instance, and waived
@@ -11730,7 +11727,7 @@ export interface ChainTx<
      *
      * Burns `internal_amount` of `internal_asset` from the caller minus fee (transferred
      * to the instance's [`PsmInfo::fee_destination`], or waived if that account cannot
-     * receive it), then transfers the resulting amount in `external_asset` from the PSM
+     * receive it) and transfers the resulting amount in `external_asset` from the PSM
      * reserve to the caller. The fee is
      * calculated using ceiling rounding (`mul_ceil`), ensuring the protocol never
      * undercharges. Redemptions use the decimals snapshotted when the PSM/external pair
@@ -12301,226 +12298,6 @@ export interface ChainTx<
           palletCall: {
             name: 'SetEmergencyAdmin';
             params: { internalAsset: StagingXcmV5Location; newAdmin: AssetHubWestendRuntimeOriginCaller };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Generic pallet tx call
-     **/
-    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
-  };
-  /**
-   * Pallet `PriceOracle`'s transaction calls
-   **/
-  priceOracle: {
-    /**
-     * Process the price reports collected by the block author.
-     *
-     * A report is ignored if its anchor is outside of the accepted window, its signer is
-     * unknown, or its signature is invalid.
-     *
-     * Expired votes are dropped. Each accepted report replaces the signer's votes that have
-     * the same or an earlier anchor. The price of every pair with enough votes is recomputed.
-     *
-     * @param {Array<SpPriceOracleSignedPriceReport>} reports
-     **/
-    processReports: GenericTxCall<
-      (reports: Array<SpPriceOracleSignedPriceReport>) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'ProcessReports';
-            params: { reports: Array<SpPriceOracleSignedPriceReport> };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Set the parameters. Reports are processed once they are set.
-     *
-     * `max_report_age_ms` and `quorum` must be at least one.
-     *
-     * @param {PalletPriceOracleParameters} params
-     **/
-    setParameters: GenericTxCall<
-      (params: PalletPriceOracleParameters) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'SetParameters';
-            params: { params: PalletPriceOracleParameters };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Set what is paused. `None` lifts the pause.
-     *
-     * @param {PalletPriceOraclePause | undefined} pause
-     **/
-    setPause: GenericTxCall<
-      (pause: PalletPriceOraclePause | undefined) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'SetPause';
-            params: { pause: PalletPriceOraclePause | undefined };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Add or update a venue.
-     *
-     * @param {SpPriceOracleMarketVenueId} id
-     * @param {PalletPriceOracleRegistryVenue} venue
-     **/
-    setVenue: GenericTxCall<
-      (
-        id: SpPriceOracleMarketVenueId,
-        venue: PalletPriceOracleRegistryVenue,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'SetVenue';
-            params: { id: SpPriceOracleMarketVenueId; venue: PalletPriceOracleRegistryVenue };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Remove a venue. Fails while any market refers to it.
-     *
-     * @param {SpPriceOracleMarketVenueId} id
-     **/
-    removeVenue: GenericTxCall<
-      (id: SpPriceOracleMarketVenueId) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'RemoveVenue';
-            params: { id: SpPriceOracleMarketVenueId };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Add or update a market. Its venue and pair must be registered.
-     *
-     * @param {SpPriceOracleMarketMarketId} id
-     * @param {PalletPriceOracleRegistryStoredMarket} market
-     **/
-    setMarket: GenericTxCall<
-      (
-        id: SpPriceOracleMarketMarketId,
-        market: PalletPriceOracleRegistryStoredMarket,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'SetMarket';
-            params: { id: SpPriceOracleMarketMarketId; market: PalletPriceOracleRegistryStoredMarket };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Add or update a pair.
-     *
-     * `market_quorum` must be non-zero.
-     *
-     * @param {SpPriceOraclePairId} pair
-     * @param {PalletPriceOraclePairConfig} config
-     **/
-    setPair: GenericTxCall<
-      (
-        pair: SpPriceOraclePairId,
-        config: PalletPriceOraclePairConfig,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'SetPair';
-            params: { pair: SpPriceOraclePairId; config: PalletPriceOraclePairConfig };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Remove a market.
-     *
-     * @param {SpPriceOracleMarketMarketId} id
-     **/
-    removeMarket: GenericTxCall<
-      (id: SpPriceOracleMarketMarketId) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'RemoveMarket';
-            params: { id: SpPriceOracleMarketMarketId };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Set the cross rates of a pair. An empty list removes them.
-     *
-     * All pairs involved must be registered. A pair used as a `rate` cannot have cross rates
-     * of its own, since such a `rate` is not used when pricing.
-     *
-     * @param {SpPriceOraclePairId} pair
-     * @param {Array<[SpPriceOraclePairId, SpPriceOraclePairId]>} crossRates
-     **/
-    setCrossRates: GenericTxCall<
-      (
-        pair: SpPriceOraclePairId,
-        crossRates: Array<[SpPriceOraclePairId, SpPriceOraclePairId]>,
-      ) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'SetCrossRates';
-            params: { pair: SpPriceOraclePairId; crossRates: Array<[SpPriceOraclePairId, SpPriceOraclePairId]> };
-          };
-        },
-        ChainKnownTypes
-      >
-    >;
-
-    /**
-     * Remove a pair, along with its cross rates, votes and price.
-     *
-     * The pair must have no markets and not be used in the cross rates of another pair.
-     *
-     * @param {SpPriceOraclePairId} pair
-     **/
-    removePair: GenericTxCall<
-      (pair: SpPriceOraclePairId) => ChainSubmittableExtrinsic<
-        {
-          pallet: 'PriceOracle';
-          palletCall: {
-            name: 'RemovePair';
-            params: { pair: SpPriceOraclePairId };
           };
         },
         ChainKnownTypes
@@ -15104,7 +14881,7 @@ export interface ChainTx<
      * - `conviction`: The conviction that will be attached to the delegated votes. When the
      * account is undelegated, the funds will be locked for the corresponding period.
      * - `balance`: The amount of the account's balance to be used in delegating. This must not
-     * be more than the account's current balance.
+     * be zero and must not be more than the account's current balance.
      *
      * Emits `Delegated`.
      *
@@ -15624,15 +15401,15 @@ export interface ChainTx<
 
     /**
      *
-     * @param {AssetHubWestendRuntimeRuntimeCallLike} call
+     * @param {AssetHubWestendRuntimeRuntimeCall} call
      **/
     dispatchWhitelistedCallWithPreimage: GenericTxCall<
-      (call: AssetHubWestendRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: AssetHubWestendRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Whitelist';
           palletCall: {
             name: 'DispatchWhitelistedCallWithPreimage';
-            params: { call: AssetHubWestendRuntimeRuntimeCallLike };
+            params: { call: AssetHubWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes

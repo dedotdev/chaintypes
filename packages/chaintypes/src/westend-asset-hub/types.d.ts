@@ -15,10 +15,10 @@ import type {
   Permill,
   H160,
   U256,
-  FixedU128,
   Percent,
   Perbill,
   PerU16,
+  FixedU128,
   Phase,
   DispatchError,
   Result,
@@ -63,7 +63,6 @@ export type AssetHubWestendRuntimeRuntimeCall =
   | { pallet: 'Revive'; palletCall: PalletReviveCall }
   | { pallet: 'AssetRewards'; palletCall: PalletAssetRewardsCall }
   | { pallet: 'Psm'; palletCall: PalletPsmCall }
-  | { pallet: 'PriceOracle'; palletCall: PalletPriceOracleCall }
   | { pallet: 'StateTrieMigration'; palletCall: PalletStateTrieMigrationCall }
   | { pallet: 'Staking'; palletCall: PalletStakingAsyncPalletCall }
   | { pallet: 'NominationPools'; palletCall: PalletNominationPoolsCall }
@@ -120,7 +119,6 @@ export type AssetHubWestendRuntimeRuntimeCallLike =
   | { pallet: 'Revive'; palletCall: PalletReviveCallLike }
   | { pallet: 'AssetRewards'; palletCall: PalletAssetRewardsCallLike }
   | { pallet: 'Psm'; palletCall: PalletPsmCallLike }
-  | { pallet: 'PriceOracle'; palletCall: PalletPriceOracleCallLike }
   | { pallet: 'StateTrieMigration'; palletCall: PalletStateTrieMigrationCallLike }
   | { pallet: 'Staking'; palletCall: PalletStakingAsyncPalletCallLike }
   | { pallet: 'NominationPools'; palletCall: PalletNominationPoolsCallLike }
@@ -718,7 +716,7 @@ export type PalletSchedulerCallLike =
         when: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -738,7 +736,7 @@ export type PalletSchedulerCallLike =
         when: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -754,7 +752,7 @@ export type PalletSchedulerCallLike =
         after: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -767,7 +765,7 @@ export type PalletSchedulerCallLike =
         after: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -860,7 +858,7 @@ export type PalletSudoCallLike =
   /**
    * Authenticates the sudo key and dispatches a function call with `Root` origin.
    **/
-  | { name: 'Sudo'; params: { call: AssetHubWestendRuntimeRuntimeCallLike } }
+  | { name: 'Sudo'; params: { call: AssetHubWestendRuntimeRuntimeCall } }
   /**
    * Authenticates the sudo key and dispatches a function call with `Root` origin.
    * This function does not check the weight of the call, and instead allows the
@@ -870,7 +868,7 @@ export type PalletSudoCallLike =
    **/
   | {
       name: 'SudoUncheckedWeight';
-      params: { call: AssetHubWestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+      params: { call: AssetHubWestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
     }
   /**
    * Authenticates the current sudo key and sets the given AccountId (`new`) as the new sudo
@@ -883,7 +881,7 @@ export type PalletSudoCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'SudoAs'; params: { who: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCallLike } }
+  | { name: 'SudoAs'; params: { who: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCall } }
   /**
    * Permanently removes the sudo key.
    *
@@ -1974,9 +1972,14 @@ export type PalletXcmCall =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -2312,9 +2315,14 @@ export type PalletXcmCallLike =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -3463,7 +3471,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'AsDerivative'; params: { index: number; call: AssetHubWestendRuntimeRuntimeCallLike } }
+  | { name: 'AsDerivative'; params: { index: number; call: AssetHubWestendRuntimeRuntimeCall } }
   /**
    * Send a batch of dispatch calls and atomically execute them.
    * The whole transaction will rollback and fail if any of the calls failed.
@@ -3490,7 +3498,7 @@ export type PalletUtilityCallLike =
    **/
   | {
       name: 'DispatchAs';
-      params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCallLike };
+      params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCall };
     }
   /**
    * Send a batch of dispatch calls.
@@ -3516,7 +3524,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Root_.
    **/
-  | { name: 'WithWeight'; params: { call: AssetHubWestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
+  | { name: 'WithWeight'; params: { call: AssetHubWestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
    * Dispatch a fallback call in the event the main call fails to execute.
    * May be called from any origin except `None`.
@@ -3542,10 +3550,7 @@ export type PalletUtilityCallLike =
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
    **/
-  | {
-      name: 'IfElse';
-      params: { main: AssetHubWestendRuntimeRuntimeCallLike; fallback: AssetHubWestendRuntimeRuntimeCallLike };
-    }
+  | { name: 'IfElse'; params: { main: AssetHubWestendRuntimeRuntimeCall; fallback: AssetHubWestendRuntimeRuntimeCall } }
   /**
    * Dispatches a function call with a provided origin.
    *
@@ -3555,7 +3560,7 @@ export type PalletUtilityCallLike =
    **/
   | {
       name: 'DispatchAsFallible';
-      params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCallLike };
+      params: { asOrigin: AssetHubWestendRuntimeOriginCaller; call: AssetHubWestendRuntimeRuntimeCall };
     };
 
 export type AssetHubWestendRuntimeOriginCaller =
@@ -3795,7 +3800,7 @@ export type PalletMultisigCallLike =
    **/
   | {
       name: 'AsMultiThreshold1';
-      params: { otherSignatories: Array<AccountId32Like>; call: AssetHubWestendRuntimeRuntimeCallLike };
+      params: { otherSignatories: Array<AccountId32Like>; call: AssetHubWestendRuntimeRuntimeCall };
     }
   /**
    * Register approval for a dispatch to be made from a deterministic composite account if
@@ -3847,7 +3852,7 @@ export type PalletMultisigCallLike =
         threshold: number;
         otherSignatories: Array<AccountId32Like>;
         maybeTimepoint?: PalletMultisigTimepoint | undefined;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
         maxWeight: SpWeightsWeightV2Weight;
       };
     }
@@ -4156,7 +4161,7 @@ export type PalletProxyCallLike =
       params: {
         real: MultiAddressLike;
         forceProxyType?: AssetHubWestendRuntimeProxyType | undefined;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -4308,7 +4313,7 @@ export type PalletProxyCallLike =
         delegate: MultiAddressLike;
         real: MultiAddressLike;
         forceProxyType?: AssetHubWestendRuntimeProxyType | undefined;
-        call: AssetHubWestendRuntimeRuntimeCallLike;
+        call: AssetHubWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -4671,7 +4676,7 @@ export type PalletRecoveryCallLike =
    **/
   | {
       name: 'ControlInheritedAccount';
-      params: { recovered: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCallLike };
+      params: { recovered: MultiAddressLike; call: AssetHubWestendRuntimeRuntimeCall };
     }
   /**
    * Revoke the inheritor of the calling (lost) account.
@@ -11622,7 +11627,7 @@ export type PalletReviveCallLike =
    * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
    * `call` succeeds.
    **/
-  | { name: 'EthSubstrateCall'; params: { call: AssetHubWestendRuntimeRuntimeCallLike; transactionEncoded: BytesLike } }
+  | { name: 'EthSubstrateCall'; params: { call: AssetHubWestendRuntimeRuntimeCall; transactionEncoded: BytesLike } }
   /**
    * Upload new `code` without instantiating a contract from it.
    *
@@ -11691,7 +11696,7 @@ export type PalletReviveCallLike =
    * is the `AccountId20` with the last 12 bytes set to `0xEE`. This is essentially a
    * recovery function in case an `AccountId20` was used without creating a mapping first.
    **/
-  | { name: 'DispatchAsFallbackAccount'; params: { call: AssetHubWestendRuntimeRuntimeCallLike } };
+  | { name: 'DispatchAsFallbackAccount'; params: { call: AssetHubWestendRuntimeRuntimeCall } };
 
 export type PalletReviveEvmApiTransactionAuthorizationListEntry = {
   chainId: U256;
@@ -11905,7 +11910,7 @@ export type PalletPsmCall =
    * ## Details
    *
    * Transfers `external_amount` of `external_asset` from the caller to the
-   * `internal_asset`'s PSM reserve account, then mints `internal_asset` to the
+   * `internal_asset`'s PSM reserve account and mints `internal_asset` to the
    * caller minus the minting fee. The fee is calculated using ceiling rounding
    * (`mul_ceil`), ensuring the protocol never undercharges. The fee is
    * transferred to [`PsmInfo::fee_destination`] of the targeted instance, and waived
@@ -11957,7 +11962,7 @@ export type PalletPsmCall =
    *
    * Burns `internal_amount` of `internal_asset` from the caller minus fee (transferred
    * to the instance's [`PsmInfo::fee_destination`], or waived if that account cannot
-   * receive it), then transfers the resulting amount in `external_asset` from the PSM
+   * receive it) and transfers the resulting amount in `external_asset` from the PSM
    * reserve to the caller. The fee is
    * calculated using ceiling rounding (`mul_ceil`), ensuring the protocol never
    * undercharges. Redemptions use the decimals snapshotted when the PSM/external pair
@@ -12341,7 +12346,7 @@ export type PalletPsmCallLike =
    * ## Details
    *
    * Transfers `external_amount` of `external_asset` from the caller to the
-   * `internal_asset`'s PSM reserve account, then mints `internal_asset` to the
+   * `internal_asset`'s PSM reserve account and mints `internal_asset` to the
    * caller minus the minting fee. The fee is calculated using ceiling rounding
    * (`mul_ceil`), ensuring the protocol never undercharges. The fee is
    * transferred to [`PsmInfo::fee_destination`] of the targeted instance, and waived
@@ -12393,7 +12398,7 @@ export type PalletPsmCallLike =
    *
    * Burns `internal_amount` of `internal_asset` from the caller minus fee (transferred
    * to the instance's [`PsmInfo::fee_destination`], or waived if that account cannot
-   * receive it), then transfers the resulting amount in `external_asset` from the PSM
+   * receive it) and transfers the resulting amount in `external_asset` from the PSM
    * reserve to the caller. The fee is
    * calculated using ceiling rounding (`mul_ceil`), ensuring the protocol never
    * undercharges. Redemptions use the decimals snapshotted when the PSM/external pair
@@ -12767,219 +12772,6 @@ export type PalletPsmCallLike =
     };
 
 export type PalletPsmCircuitBreakerLevel = 'AllEnabled' | 'MintingDisabled' | 'AllDisabled';
-
-/**
- * Contains a variant per dispatchable extrinsic that this pallet has.
- **/
-export type PalletPriceOracleCall =
-  /**
-   * Process the price reports collected by the block author.
-   *
-   * A report is ignored if its anchor is outside of the accepted window, its signer is
-   * unknown, or its signature is invalid.
-   *
-   * Expired votes are dropped. Each accepted report replaces the signer's votes that have
-   * the same or an earlier anchor. The price of every pair with enough votes is recomputed.
-   **/
-  | { name: 'ProcessReports'; params: { reports: Array<SpPriceOracleSignedPriceReport> } }
-  /**
-   * Set the parameters. Reports are processed once they are set.
-   *
-   * `max_report_age_ms` and `quorum` must be at least one.
-   **/
-  | { name: 'SetParameters'; params: { params: PalletPriceOracleParameters } }
-  /**
-   * Set what is paused. `None` lifts the pause.
-   **/
-  | { name: 'SetPause'; params: { pause?: PalletPriceOraclePause | undefined } }
-  /**
-   * Add or update a venue.
-   **/
-  | { name: 'SetVenue'; params: { id: SpPriceOracleMarketVenueId; venue: PalletPriceOracleRegistryVenue } }
-  /**
-   * Remove a venue. Fails while any market refers to it.
-   **/
-  | { name: 'RemoveVenue'; params: { id: SpPriceOracleMarketVenueId } }
-  /**
-   * Add or update a market. Its venue and pair must be registered.
-   **/
-  | { name: 'SetMarket'; params: { id: SpPriceOracleMarketMarketId; market: PalletPriceOracleRegistryStoredMarket } }
-  /**
-   * Add or update a pair.
-   *
-   * `market_quorum` must be non-zero.
-   **/
-  | { name: 'SetPair'; params: { pair: SpPriceOraclePairId; config: PalletPriceOraclePairConfig } }
-  /**
-   * Remove a market.
-   **/
-  | { name: 'RemoveMarket'; params: { id: SpPriceOracleMarketMarketId } }
-  /**
-   * Set the cross rates of a pair. An empty list removes them.
-   *
-   * All pairs involved must be registered. A pair used as a `rate` cannot have cross rates
-   * of its own, since such a `rate` is not used when pricing.
-   **/
-  | {
-      name: 'SetCrossRates';
-      params: { pair: SpPriceOraclePairId; crossRates: Array<[SpPriceOraclePairId, SpPriceOraclePairId]> };
-    }
-  /**
-   * Remove a pair, along with its cross rates, votes and price.
-   *
-   * The pair must have no markets and not be used in the cross rates of another pair.
-   **/
-  | { name: 'RemovePair'; params: { pair: SpPriceOraclePairId } };
-
-export type PalletPriceOracleCallLike =
-  /**
-   * Process the price reports collected by the block author.
-   *
-   * A report is ignored if its anchor is outside of the accepted window, its signer is
-   * unknown, or its signature is invalid.
-   *
-   * Expired votes are dropped. Each accepted report replaces the signer's votes that have
-   * the same or an earlier anchor. The price of every pair with enough votes is recomputed.
-   **/
-  | { name: 'ProcessReports'; params: { reports: Array<SpPriceOracleSignedPriceReport> } }
-  /**
-   * Set the parameters. Reports are processed once they are set.
-   *
-   * `max_report_age_ms` and `quorum` must be at least one.
-   **/
-  | { name: 'SetParameters'; params: { params: PalletPriceOracleParameters } }
-  /**
-   * Set what is paused. `None` lifts the pause.
-   **/
-  | { name: 'SetPause'; params: { pause?: PalletPriceOraclePause | undefined } }
-  /**
-   * Add or update a venue.
-   **/
-  | { name: 'SetVenue'; params: { id: SpPriceOracleMarketVenueId; venue: PalletPriceOracleRegistryVenue } }
-  /**
-   * Remove a venue. Fails while any market refers to it.
-   **/
-  | { name: 'RemoveVenue'; params: { id: SpPriceOracleMarketVenueId } }
-  /**
-   * Add or update a market. Its venue and pair must be registered.
-   **/
-  | { name: 'SetMarket'; params: { id: SpPriceOracleMarketMarketId; market: PalletPriceOracleRegistryStoredMarket } }
-  /**
-   * Add or update a pair.
-   *
-   * `market_quorum` must be non-zero.
-   **/
-  | { name: 'SetPair'; params: { pair: SpPriceOraclePairId; config: PalletPriceOraclePairConfig } }
-  /**
-   * Remove a market.
-   **/
-  | { name: 'RemoveMarket'; params: { id: SpPriceOracleMarketMarketId } }
-  /**
-   * Set the cross rates of a pair. An empty list removes them.
-   *
-   * All pairs involved must be registered. A pair used as a `rate` cannot have cross rates
-   * of its own, since such a `rate` is not used when pricing.
-   **/
-  | {
-      name: 'SetCrossRates';
-      params: { pair: SpPriceOraclePairId; crossRates: Array<[SpPriceOraclePairId, SpPriceOraclePairId]> };
-    }
-  /**
-   * Remove a pair, along with its cross rates, votes and price.
-   *
-   * The pair must have no markets and not be used in the cross rates of another pair.
-   **/
-  | { name: 'RemovePair'; params: { pair: SpPriceOraclePairId } };
-
-export type SpPriceOracleSignedPriceReport = {
-  report: SpPriceOraclePriceReport;
-  signer: SpConsensusAuraSr25519AppSr25519Public;
-  signature: SpConsensusAuraSr25519AppSr25519Signature;
-};
-
-export type SpConsensusAuraSr25519AppSr25519Signature = FixedBytes<64>;
-
-export type SpPriceOraclePriceReport = { anchor: bigint; quotes: Array<SpPriceOracleQuote> };
-
-export type SpPriceOracleQuote = { pair: SpPriceOraclePairId; price: FixedU128 };
-
-export type SpPriceOraclePairId = number;
-
-export type PalletPriceOracleParameters = { maxReportAgeMs: bigint; quorum: number; tickIntervalMs: number };
-
-export type PalletPriceOraclePause = 'Full' | 'Publishing' | 'Processing';
-
-export type SpPriceOracleMarketVenueId = number;
-
-export type PalletPriceOracleRegistryVenue = { name: Bytes };
-
-export type SpPriceOracleMarketMarketId = number;
-
-export type PalletPriceOracleRegistryStoredMarket = {
-  venue: SpPriceOracleMarketVenueId;
-  pair: SpPriceOraclePairId;
-  pricing: PalletPriceOracleOrderBookOrderBookParams;
-  active: boolean;
-};
-
-export type PalletPriceOracleOrderBookOrderBookParams = {
-  queries: Array<[PalletPriceOracleRegistryStoredQuery, PalletPriceOracleOrderBookSchemaResponseSchema]>;
-  contractSize: FixedU128;
-  limits: PalletPriceOracleOrderBookHealthLimits;
-};
-
-export type PalletPriceOracleRegistryStoredQuery = {
-  tag: SpPriceOracleMarketQueryTag;
-  request: PalletPriceOracleRegistryStoredRequest;
-};
-
-export type SpPriceOracleMarketQueryTag = number;
-
-export type PalletPriceOracleRegistryStoredRequest = {
-  method: SpPriceOracleMarketMethod;
-  host: Bytes;
-  path: Bytes;
-  query: Array<[Bytes, Bytes]>;
-  headers: Array<PalletPriceOracleRegistryStoredHeader>;
-  body: Bytes;
-  timeoutMs: number;
-  maxResponseBytes: number;
-  skipCache: boolean;
-};
-
-export type SpPriceOracleMarketMethod = 'Get' | 'Post';
-
-export type PalletPriceOracleRegistryStoredHeader = { name: Bytes; value: Bytes };
-
-export type PalletPriceOracleOrderBookSchemaResponseSchema =
-  | {
-      type: 'OrderBook';
-      value: {
-        bids: Array<PalletPriceOracleOrderBookSchemaPathStep>;
-        asks: Array<PalletPriceOracleOrderBookSchemaPathStep>;
-        layout: PalletPriceOracleOrderBookSchemaLevelLayout;
-      };
-    }
-  | {
-      type: 'Trades';
-      value: {
-        trades: Array<PalletPriceOracleOrderBookSchemaPathStep>;
-        time: Array<PalletPriceOracleOrderBookSchemaPathStep>;
-        format: PalletPriceOracleOrderBookSchemaTimeFormat;
-      };
-    };
-
-export type PalletPriceOracleOrderBookSchemaPathStep = { type: 'Key'; value: Bytes } | { type: 'Index'; value: number };
-
-export type PalletPriceOracleOrderBookSchemaLevelLayout =
-  | { type: 'Array'; value: { price: number; amount: number } }
-  | { type: 'Object'; value: { price: Bytes; amount: Bytes } };
-
-export type PalletPriceOracleOrderBookSchemaTimeFormat = 'Seconds' | 'Millis' | 'Nanos' | 'Iso8601';
-
-export type PalletPriceOracleOrderBookHealthLimits = { impactSize: FixedU128; maxTradeAgeMs: number };
-
-export type PalletPriceOraclePairConfig = { marketQuorum: number };
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -15481,7 +15273,7 @@ export type PalletConvictionVotingCall =
    * - `conviction`: The conviction that will be attached to the delegated votes. When the
    * account is undelegated, the funds will be locked for the corresponding period.
    * - `balance`: The amount of the account's balance to be used in delegating. This must not
-   * be more than the account's current balance.
+   * be zero and must not be more than the account's current balance.
    *
    * Emits `Delegated`.
    *
@@ -15604,7 +15396,7 @@ export type PalletConvictionVotingCallLike =
    * - `conviction`: The conviction that will be attached to the delegated votes. When the
    * account is undelegated, the funds will be locked for the corresponding period.
    * - `balance`: The amount of the account's balance to be used in delegating. This must not
-   * be more than the account's current balance.
+   * be zero and must not be more than the account's current balance.
    *
    * Emits `Delegated`.
    *
@@ -15972,7 +15764,7 @@ export type PalletWhitelistCallLike =
       name: 'DispatchWhitelistedCall';
       params: { callHash: H256; callEncodedLen: number; callWeightWitness: SpWeightsWeightV2Weight };
     }
-  | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubWestendRuntimeRuntimeCallLike } }
+  | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubWestendRuntimeRuntimeCall } }
   | { name: 'RemoveDeferredDispatch'; params: { callHash: H256 } };
 
 /**
@@ -17230,7 +17022,6 @@ export type AssetHubWestendRuntimeRuntimeEvent =
   | { pallet: 'AssetsHolder'; palletEvent: PalletAssetsHolderEvent }
   | { pallet: 'AssetRewards'; palletEvent: PalletAssetRewardsEvent }
   | { pallet: 'Psm'; palletEvent: PalletPsmEvent }
-  | { pallet: 'PriceOracle'; palletEvent: PalletPriceOracleEvent }
   | { pallet: 'StateTrieMigration'; palletEvent: PalletStateTrieMigrationEvent }
   | { pallet: 'Staking'; palletEvent: PalletStakingAsyncPalletEvent }
   | { pallet: 'NominationPools'; palletEvent: PalletNominationPoolsEvent }
@@ -17876,14 +17667,15 @@ export type PalletValidatorCollatorsEvent =
    **/
   | { name: 'ReportPeriodSet'; data: { period: number } }
   /**
-   * The block counts of `authors` authors were removed. The `reported` of them in the
-   * stored set were handed to the reporter and the others were dropped.
+   * The block counts of `authors` drawn authors were removed. The `reported` of them in the
+   * stored set were handed to the reporter, and the others, which are not in the stored
+   * set, were dropped.
    **/
   | { name: 'BlocksReported'; data: { authors: number; reported: number } }
   /**
    * The reporter rejected the block counts. The counts of the `kept` authors in the stored
-   * set are kept for the next report, and those of the `dropped` other authors were
-   * removed.
+   * set are kept for the next report, and those of the `dropped` authors that are not in
+   * the stored set were removed.
    **/
   | { name: 'BlocksReportFailed'; data: { kept: number; dropped: number } }
   /**
@@ -18055,9 +17847,26 @@ export type PalletXcmEvent =
    **/
   | { name: 'ResponseTaken'; data: { queryId: bigint } }
   /**
-   * Some assets have been placed in an asset trap.
+   * Some assets have been placed in an asset trap: they are held by the trap account and
+   * claimable by `origin`.
+   *
+   * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+   * claims don't need it.
    **/
   | { name: 'AssetsTrapped'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
+  /**
+   * The trap account could not receive this `asset`, so it was burned instead of being held
+   * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+   * other assets trapped with it.
+   *
+   * It becomes claimable once the trap account is funded with the asset, by the asset's
+   * issuer or through governance. Use this event as evidence. `hash` is the hash of
+   * `origin` and `asset` alone, for events only.
+   **/
+  | {
+      name: 'AssetsTrapFailed';
+      data: { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError };
+    }
   /**
    * An XCM version change notification message has been attempted to be sent.
    *
@@ -18139,7 +17948,8 @@ export type PalletXcmEvent =
    **/
   | { name: 'FeesPaid'; data: { paying: StagingXcmV5Location; fees: StagingXcmV5AssetAssets } }
   /**
-   * Some assets have been claimed from an asset trap
+   * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+   * `assets`, for events only.
    **/
   | { name: 'AssetsClaimed'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
   /**
@@ -19925,55 +19735,6 @@ export type PalletPsmEvent =
         newAdmin: AssetHubWestendRuntimeOriginCaller;
       };
     };
-
-/**
- * The `Event` enum of this pallet
- **/
-export type PalletPriceOracleEvent =
-  /**
-   * The price of a pair changed.
-   **/
-  | { name: 'PriceUpdated'; data: { pair: SpPriceOraclePairId; price: FixedU128; signers: number } }
-  /**
-   * The reports of a block were processed.
-   **/
-  | { name: 'ReportsProcessed'; data: { accepted: number; rejected: number } }
-  /**
-   * The parameters were set.
-   **/
-  | { name: 'ParametersSet'; data: { params: PalletPriceOracleParameters } }
-  /**
-   * The pause was set, or lifted if `None`.
-   **/
-  | { name: 'PauseSet'; data: { pause?: PalletPriceOraclePause | undefined } }
-  /**
-   * A venue was added or updated.
-   **/
-  | { name: 'VenueSet'; data: { id: SpPriceOracleMarketVenueId } }
-  /**
-   * A venue was removed.
-   **/
-  | { name: 'VenueRemoved'; data: { id: SpPriceOracleMarketVenueId } }
-  /**
-   * A market was added or updated.
-   **/
-  | { name: 'MarketSet'; data: { id: SpPriceOracleMarketMarketId } }
-  /**
-   * A market was removed.
-   **/
-  | { name: 'MarketRemoved'; data: { id: SpPriceOracleMarketMarketId } }
-  /**
-   * A pair was added or updated.
-   **/
-  | { name: 'PairSet'; data: { pair: SpPriceOraclePairId } }
-  /**
-   * The cross rates of a pair were set.
-   **/
-  | { name: 'CrossRatesSet'; data: { pair: SpPriceOraclePairId } }
-  /**
-   * A pair was removed.
-   **/
-  | { name: 'PairRemoved'; data: { pair: SpPriceOraclePairId } };
 
 /**
  * Inner events of this pallet.
@@ -23685,7 +23446,20 @@ export type PalletReviveError =
    * The logs of the ethereum transaction would exceed
    * [`limits::MAX_RECEIPT_LOGS_BYTES`] in its receipt.
    **/
-  | 'ReceiptTooLarge';
+  | 'ReceiptTooLarge'
+  /**
+   * The pallet's storage is not migrated: a multi-block migration is running, or the
+   * on-chain storage version is below the in-code one.
+   *
+   * Calls, instantiations, code upload and removal, `set_code` and their dry runs are
+   * refused during that time. A migration reads and rewrites deposits over several blocks
+   * and expects them to stay as it found them, and a row a migration has not moved yet
+   * reads as absent. A runtime that does not list the pallet's migrations has its contract
+   * calls refused. The read-only runtime APIs `code`, `balance`, `get_storage` and
+   * `get_storage_var_key` are served during that time and read such a row as absent: no
+   * code, `DoesntExist`, a balance without dust.
+   **/
+  | 'MigrationsOngoing';
 
 /**
  * The `Error` enum of this pallet.
@@ -23915,57 +23689,6 @@ export type PalletPsmError =
    **/
   | 'ReserveCannotReceive';
 
-export type PalletPriceOracleVote = {
-  signer: SpConsensusAuraSr25519AppSr25519Public;
-  anchor: bigint;
-  price: FixedU128;
-};
-
-export type FrameSupportPricePricePoint = { price: FixedU128; reportedAt: bigint; signers: number };
-
-export type Duration = [bigint, number];
-
-/**
- * The `Error` enum of this pallet.
- **/
-export type PalletPriceOracleError =
-  /**
-   * A parameter is out of its valid range.
-   **/
-  | 'InvalidParameters'
-  /**
-   * The venue is not registered.
-   **/
-  | 'UnknownVenue'
-  /**
-   * The market is not registered.
-   **/
-  | 'UnknownMarket'
-  /**
-   * The pair is not registered.
-   **/
-  | 'UnknownPair'
-  /**
-   * The venue still has markets.
-   **/
-  | 'VenueInUse'
-  /**
-   * The pair still has markets, or is used in the cross rates of another pair.
-   **/
-  | 'PairInUse'
-  /**
-   * A pair used as a `rate` cannot have cross rates of its own.
-   **/
-  | 'RateHasCrossRates'
-  /**
-   * More reports than signers in one block.
-   **/
-  | 'TooManyReports'
-  /**
-   * Reports were already processed in this block.
-   **/
-  | 'AlreadyProcessed';
-
 export type PalletStakingAsyncLedgerStakingLedger = {
   stash: AccountId32;
   total: bigint;
@@ -24192,7 +23915,12 @@ export type PalletStakingAsyncPalletError =
   /**
    * `chill_inactive` is disabled, as [`ChillInactiveThreshold`] is not set.
    **/
-  | { name: 'ChillInactiveDisabled' };
+  | { name: 'ChillInactiveDisabled' }
+  /**
+   * Unapplied slashes in the active era are blocking this operation.
+   * See `Call::apply_slash` to apply them.
+   **/
+  | { name: 'UnappliedSlashesInActiveEra' };
 
 export type PalletStakingAsyncPalletInvalidInactivityProofError =
   | 'InvalidLen'
@@ -24715,7 +24443,11 @@ export type PalletConvictionVotingError =
   /**
    * The class ID supplied is invalid.
    **/
-  | 'BadClass';
+  | 'BadClass'
+  /**
+   * A balance of zero cannot be delegated.
+   **/
+  | 'ZeroBalance';
 
 export type PalletReferendaReferendumInfo =
   | { type: 'Ongoing'; value: PalletReferendaReferendumStatus }
@@ -25300,50 +25032,6 @@ export type CumulusPrimitivesCoreCollationInfo = {
 };
 
 export type PolkadotParachainPrimitivesPrimitivesValidationCode = Bytes;
-
-export type SpPriceOracleSettings = {
-  signers: Array<SpConsensusAuraSr25519AppSr25519Public>;
-  maxReportAgeMs: bigint;
-  futureToleranceMs: bigint;
-  tickIntervalMs: number;
-};
-
-export type SpPriceOracleMarket = {
-  id: SpPriceOracleMarketMarketId;
-  venue: SpPriceOracleMarketVenueId;
-  pair: SpPriceOraclePairId;
-  queries: Array<SpPriceOracleMarketQuery>;
-};
-
-export type SpPriceOracleMarketQuery = { tag: SpPriceOracleMarketQueryTag; request: SpPriceOracleMarketRequest };
-
-export type SpPriceOracleMarketRequest = {
-  method: SpPriceOracleMarketMethod;
-  host: Bytes;
-  path: Bytes;
-  query: Array<[Bytes, Bytes]>;
-  headers: Array<SpPriceOracleMarketHeader>;
-  body: Bytes;
-  timeoutMs: number;
-  maxResponseBytes: number;
-  skipCache: boolean;
-};
-
-export type SpPriceOracleMarketHeader = { name: Bytes; value: Bytes };
-
-export type SpPriceOracleRuntimeApiMarketOutput = Bytes;
-
-export type SpPriceOracleRuntimeApiParseError = Bytes;
-
-export type SpPriceOracleRuntimeApiPricingState = Bytes;
-
-export type SpPriceOraclePairAggregate = {
-  pair: SpPriceOraclePairId;
-  inputs: number;
-  quorum: number;
-  price?: FixedU128 | undefined;
-  note: Bytes;
-};
 
 export type PalletReviveTypesRuntimeApiTypesBlockBlockV1 = {
   baseFeePerGas: U256;
@@ -26305,7 +25993,6 @@ export type AssetHubWestendRuntimeRuntimeError =
   | { pallet: 'AssetRewards'; palletError: PalletAssetRewardsError }
   | { pallet: 'AssetsPrecompilesPermit'; palletError: PalletAssetsPrecompilesPermitPalletError }
   | { pallet: 'Psm'; palletError: PalletPsmError }
-  | { pallet: 'PriceOracle'; palletError: PalletPriceOracleError }
   | { pallet: 'StateTrieMigration'; palletError: PalletStateTrieMigrationError }
   | { pallet: 'Staking'; palletError: PalletStakingAsyncPalletError }
   | { pallet: 'NominationPools'; palletError: PalletNominationPoolsError }

@@ -674,6 +674,36 @@ export interface ChainConsts extends GenericChainConsts {
     [name: string]: any;
   };
   /**
+   * Pallet `UnpaidTransact`'s constants
+   **/
+  unpaidTransact: {
+    /**
+     * How many messages a parachain gets executed without payment in one
+     * [`Config::Window`].
+     **/
+    maxPerWindow: number;
+
+    /**
+     * The length, in blocks, of the window over which the messages of a parachain are
+     * counted.
+     *
+     * A parachain's first window starts at its first message. Once a window is over, the
+     * next one starts at the parachain's next message.
+     **/
+    window: number;
+
+    /**
+     * How often, in blocks, the offchain worker submits [`Call::remove_offboarded`] for the
+     * parachains that are offboarded and whose window is over. Zero for never.
+     **/
+    cleanupPeriod: number;
+
+    /**
+     * Generic pallet constant
+     **/
+    [name: string]: any;
+  };
+  /**
    * Pallet `Registrar`'s constants
    **/
   registrar: {

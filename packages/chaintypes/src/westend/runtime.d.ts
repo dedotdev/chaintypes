@@ -57,6 +57,7 @@ import type {
   PolkadotPrimitivesV9AsyncBackingConstraints,
   PolkadotPrimitivesV9SlashingPendingSlashes,
   PolkadotPrimitivesVstagingRelayParentInfo,
+  PolkadotPrimitivesV9SpeculativeStreamsRoot,
   SpConsensusBeefyValidatorSet,
   SpConsensusBeefyDoubleVotingProof,
   SpRuntimeOpaqueValue,
@@ -712,6 +713,33 @@ export interface RuntimeApis extends GenericRuntimeApis {
      **/
     ancestorRelayParentInfo: GenericRuntimeApiMethod<
       (sessionIndex: number, relayParent: H256) => Promise<PolkadotPrimitivesVstagingRelayParentInfo | undefined>
+    >;
+
+    /**
+     * The newest `StreamsRoot` the para committed in an included candidate: the head of its
+     * speculative-messaging provides window. `None` if it never provided or is offboarding or
+     * offboarded. Receivers fetch and target lifts under it.
+     * During offboarding, `Requires` can still match roots in the window until session cleanup
+     * clears it.
+     *
+     * @callname: ParachainHost_newest_included_provides
+     * @param {PolkadotParachainPrimitivesPrimitivesId} para_id
+     **/
+    newestIncludedProvides: GenericRuntimeApiMethod<
+      (
+        paraId: PolkadotParachainPrimitivesPrimitivesId,
+      ) => Promise<PolkadotPrimitivesV9SpeculativeStreamsRoot | undefined>
+    >;
+
+    /**
+     * The roots a receiver's `Requires` can match for this sender, oldest first.
+     * Offboarding clears the window at session cleanup.
+     *
+     * @callname: ParachainHost_recent_provides
+     * @param {PolkadotParachainPrimitivesPrimitivesId} para_id
+     **/
+    recentProvides: GenericRuntimeApiMethod<
+      (paraId: PolkadotParachainPrimitivesPrimitivesId) => Promise<Array<PolkadotPrimitivesV9SpeculativeStreamsRoot>>
     >;
 
     /**

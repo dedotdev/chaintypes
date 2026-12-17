@@ -17,6 +17,7 @@ import type {
   XcmV5TraitsError,
   StagingXcmV5Response,
   XcmVersionedAssets,
+  StagingXcmV5Asset,
   StagingXcmV5AssetAssets,
   XcmVersionedLocation,
   CumulusPrimitivesCoreAggregateMessageOrigin,
@@ -523,15 +524,16 @@ export interface ChainEvents extends GenericChainEvents {
     ReportPeriodSet: GenericPalletEvent<'ValidatorCollators', 'ReportPeriodSet', { period: number }>;
 
     /**
-     * The block counts of `authors` authors were removed. The `reported` of them in the
-     * stored set were handed to the reporter and the others were dropped.
+     * The block counts of `authors` drawn authors were removed. The `reported` of them in the
+     * stored set were handed to the reporter, and the others, which are not in the stored
+     * set, were dropped.
      **/
     BlocksReported: GenericPalletEvent<'ValidatorCollators', 'BlocksReported', { authors: number; reported: number }>;
 
     /**
      * The reporter rejected the block counts. The counts of the `kept` authors in the stored
-     * set are kept for the next report, and those of the `dropped` other authors were
-     * removed.
+     * set are kept for the next report, and those of the `dropped` authors that are not in
+     * the stored set were removed.
      **/
     BlocksReportFailed: GenericPalletEvent<
       'ValidatorCollators',
@@ -721,12 +723,31 @@ export interface ChainEvents extends GenericChainEvents {
     ResponseTaken: GenericPalletEvent<'PolkadotXcm', 'ResponseTaken', { queryId: bigint }>;
 
     /**
-     * Some assets have been placed in an asset trap.
+     * Some assets have been placed in an asset trap: they are held by the trap account and
+     * claimable by `origin`.
+     *
+     * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+     * claims don't need it.
      **/
     AssetsTrapped: GenericPalletEvent<
       'PolkadotXcm',
       'AssetsTrapped',
       { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets }
+    >;
+
+    /**
+     * The trap account could not receive this `asset`, so it was burned instead of being held
+     * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+     * other assets trapped with it.
+     *
+     * It becomes claimable once the trap account is funded with the asset, by the asset's
+     * issuer or through governance. Use this event as evidence. `hash` is the hash of
+     * `origin` and `asset` alone, for events only.
+     **/
+    AssetsTrapFailed: GenericPalletEvent<
+      'PolkadotXcm',
+      'AssetsTrapFailed',
+      { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError }
     >;
 
     /**
@@ -840,7 +861,8 @@ export interface ChainEvents extends GenericChainEvents {
     >;
 
     /**
-     * Some assets have been claimed from an asset trap
+     * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+     * `assets`, for events only.
      **/
     AssetsClaimed: GenericPalletEvent<
       'PolkadotXcm',

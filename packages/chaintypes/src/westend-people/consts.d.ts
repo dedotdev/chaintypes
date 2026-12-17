@@ -301,12 +301,11 @@ export interface ChainConsts extends GenericChainConsts {
     /**
      * Maximum number of entries of [`AuthoredBlocks`] that one report reads.
      *
-     * Authors are counted between two reports: the validators of the stored set, and the
-     * other collators of the chain, such as invulnerables and candidates. A sensible value is
-     * [`Config::MaxValidators`], plus the maximum number of other collators the chain may
-     * have, plus a small buffer for the authors that leave the collators before the next
-     * report. Entries beyond it wait for the next report. The `integrity_test` checks that a
-     * report of this many entries fits a block.
+     * Only drawn validators are counted between two reports, see [`DrawnCollators`]. A
+     * sensible value is [`Config::MaxValidators`], plus a small buffer for the validators of
+     * an earlier draw that are counted before the next report. Entries beyond it wait for the
+     * next report. The `integrity_test` checks that a report of this many entries fits a
+     * block.
      **/
     maxEntriesPerReport: number;
 

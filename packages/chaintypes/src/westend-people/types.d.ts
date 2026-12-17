@@ -1192,9 +1192,14 @@ export type PalletXcmCall =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -1530,9 +1535,14 @@ export type PalletXcmCallLike =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -2611,7 +2621,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'AsDerivative'; params: { index: number; call: PeopleWestendRuntimeRuntimeCallLike } }
+  | { name: 'AsDerivative'; params: { index: number; call: PeopleWestendRuntimeRuntimeCall } }
   /**
    * Send a batch of dispatch calls and atomically execute them.
    * The whole transaction will rollback and fail if any of the calls failed.
@@ -2638,7 +2648,7 @@ export type PalletUtilityCallLike =
    **/
   | {
       name: 'DispatchAs';
-      params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCallLike };
+      params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCall };
     }
   /**
    * Send a batch of dispatch calls.
@@ -2664,7 +2674,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Root_.
    **/
-  | { name: 'WithWeight'; params: { call: PeopleWestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
+  | { name: 'WithWeight'; params: { call: PeopleWestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
    * Dispatch a fallback call in the event the main call fails to execute.
    * May be called from any origin except `None`.
@@ -2690,10 +2700,7 @@ export type PalletUtilityCallLike =
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
    **/
-  | {
-      name: 'IfElse';
-      params: { main: PeopleWestendRuntimeRuntimeCallLike; fallback: PeopleWestendRuntimeRuntimeCallLike };
-    }
+  | { name: 'IfElse'; params: { main: PeopleWestendRuntimeRuntimeCall; fallback: PeopleWestendRuntimeRuntimeCall } }
   /**
    * Dispatches a function call with a provided origin.
    *
@@ -2703,27 +2710,8 @@ export type PalletUtilityCallLike =
    **/
   | {
       name: 'DispatchAsFallible';
-      params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCallLike };
+      params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCall };
     };
-
-export type PeopleWestendRuntimeOriginCaller =
-  | { type: 'System'; value: FrameSupportDispatchRawOrigin }
-  | { type: 'PolkadotXcm'; value: PalletXcmOrigin }
-  | { type: 'CumulusXcm'; value: CumulusPalletXcmOrigin };
-
-export type FrameSupportDispatchRawOrigin =
-  | { type: 'Root' }
-  | { type: 'Signed'; value: AccountId32 }
-  | { type: 'None' }
-  | { type: 'Authorized' };
-
-export type PalletXcmOrigin =
-  | { type: 'Xcm'; value: StagingXcmV5Location }
-  | { type: 'Response'; value: StagingXcmV5Location };
-
-export type CumulusPalletXcmOrigin =
-  | { type: 'Relay' }
-  | { type: 'SiblingParachain'; value: PolkadotParachainPrimitivesPrimitivesId };
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -2920,7 +2908,7 @@ export type PalletMultisigCallLike =
    **/
   | {
       name: 'AsMultiThreshold1';
-      params: { otherSignatories: Array<AccountId32Like>; call: PeopleWestendRuntimeRuntimeCallLike };
+      params: { otherSignatories: Array<AccountId32Like>; call: PeopleWestendRuntimeRuntimeCall };
     }
   /**
    * Register approval for a dispatch to be made from a deterministic composite account if
@@ -2972,7 +2960,7 @@ export type PalletMultisigCallLike =
         threshold: number;
         otherSignatories: Array<AccountId32Like>;
         maybeTimepoint?: PalletMultisigTimepoint | undefined;
-        call: PeopleWestendRuntimeRuntimeCallLike;
+        call: PeopleWestendRuntimeRuntimeCall;
         maxWeight: SpWeightsWeightV2Weight;
       };
     }
@@ -3278,7 +3266,7 @@ export type PalletProxyCallLike =
       params: {
         real: MultiAddressLike;
         forceProxyType?: PeopleWestendRuntimeProxyType | undefined;
-        call: PeopleWestendRuntimeRuntimeCallLike;
+        call: PeopleWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -3430,7 +3418,7 @@ export type PalletProxyCallLike =
         delegate: MultiAddressLike;
         real: MultiAddressLike;
         forceProxyType?: PeopleWestendRuntimeProxyType | undefined;
-        call: PeopleWestendRuntimeRuntimeCallLike;
+        call: PeopleWestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -4208,6 +4196,25 @@ export type PolkadotRuntimeCommonIdentityMigratorPalletCallLike =
    **/
   | { name: 'PokeDeposit'; params: { who: AccountId32Like } };
 
+export type PeopleWestendRuntimeOriginCaller =
+  | { type: 'System'; value: FrameSupportDispatchRawOrigin }
+  | { type: 'PolkadotXcm'; value: PalletXcmOrigin }
+  | { type: 'CumulusXcm'; value: CumulusPalletXcmOrigin };
+
+export type FrameSupportDispatchRawOrigin =
+  | { type: 'Root' }
+  | { type: 'Signed'; value: AccountId32 }
+  | { type: 'None' }
+  | { type: 'Authorized' };
+
+export type PalletXcmOrigin =
+  | { type: 'Xcm'; value: StagingXcmV5Location }
+  | { type: 'Response'; value: StagingXcmV5Location };
+
+export type CumulusPalletXcmOrigin =
+  | { type: 'Relay' }
+  | { type: 'SiblingParachain'; value: PolkadotParachainPrimitivesPrimitivesId };
+
 export type FrameSystemExtensionsAuthorizeCall = {};
 
 export type FrameSystemExtensionsCheckWeight = {};
@@ -4633,14 +4640,15 @@ export type PalletValidatorCollatorsEvent =
    **/
   | { name: 'ReportPeriodSet'; data: { period: number } }
   /**
-   * The block counts of `authors` authors were removed. The `reported` of them in the
-   * stored set were handed to the reporter and the others were dropped.
+   * The block counts of `authors` drawn authors were removed. The `reported` of them in the
+   * stored set were handed to the reporter, and the others, which are not in the stored
+   * set, were dropped.
    **/
   | { name: 'BlocksReported'; data: { authors: number; reported: number } }
   /**
    * The reporter rejected the block counts. The counts of the `kept` authors in the stored
-   * set are kept for the next report, and those of the `dropped` other authors were
-   * removed.
+   * set are kept for the next report, and those of the `dropped` authors that are not in
+   * the stored set were removed.
    **/
   | { name: 'BlocksReportFailed'; data: { kept: number; dropped: number } }
   /**
@@ -4773,9 +4781,26 @@ export type PalletXcmEvent =
    **/
   | { name: 'ResponseTaken'; data: { queryId: bigint } }
   /**
-   * Some assets have been placed in an asset trap.
+   * Some assets have been placed in an asset trap: they are held by the trap account and
+   * claimable by `origin`.
+   *
+   * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+   * claims don't need it.
    **/
   | { name: 'AssetsTrapped'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
+  /**
+   * The trap account could not receive this `asset`, so it was burned instead of being held
+   * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+   * other assets trapped with it.
+   *
+   * It becomes claimable once the trap account is funded with the asset, by the asset's
+   * issuer or through governance. Use this event as evidence. `hash` is the hash of
+   * `origin` and `asset` alone, for events only.
+   **/
+  | {
+      name: 'AssetsTrapFailed';
+      data: { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError };
+    }
   /**
    * An XCM version change notification message has been attempted to be sent.
    *
@@ -4857,7 +4882,8 @@ export type PalletXcmEvent =
    **/
   | { name: 'FeesPaid'; data: { paying: StagingXcmV5Location; fees: StagingXcmV5AssetAssets } }
   /**
-   * Some assets have been claimed from an asset trap
+   * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+   * `assets`, for events only.
    **/
   | { name: 'AssetsClaimed'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
   /**

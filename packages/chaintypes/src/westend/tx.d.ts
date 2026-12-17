@@ -30,6 +30,7 @@ import type {
   WestendRuntimeRuntimeParameters,
   WestendRuntimeSessionKeys,
   SpConsensusGrandpaEquivocationProof,
+  WestendRuntimeRuntimeCall,
   WestendRuntimeOriginCaller,
   SpWeightsWeightV2Weight,
   PalletIdentityLegacyIdentityInfo,
@@ -1175,18 +1176,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {number} index
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     asDerivative: GenericTxCall<
       (
         index: number,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'AsDerivative';
-            params: { index: number; call: WestendRuntimeRuntimeCallLike };
+            params: { index: number; call: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -1232,18 +1233,18 @@ export interface ChainTx<
      * - O(1).
      *
      * @param {WestendRuntimeOriginCaller} asOrigin
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     dispatchAs: GenericTxCall<
       (
         asOrigin: WestendRuntimeOriginCaller,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAs';
-            params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCallLike };
+            params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -1288,19 +1289,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     withWeight: GenericTxCall<
       (
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'WithWeight';
-            params: { call: WestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: WestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -1332,19 +1333,19 @@ export interface ChainTx<
      * - Some use cases might involve submitting a `batch` type call in either main, fallback
      * or both.
      *
-     * @param {WestendRuntimeRuntimeCallLike} main
-     * @param {WestendRuntimeRuntimeCallLike} fallback
+     * @param {WestendRuntimeRuntimeCall} main
+     * @param {WestendRuntimeRuntimeCall} fallback
      **/
     ifElse: GenericTxCall<
       (
-        main: WestendRuntimeRuntimeCallLike,
-        fallback: WestendRuntimeRuntimeCallLike,
+        main: WestendRuntimeRuntimeCall,
+        fallback: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'IfElse';
-            params: { main: WestendRuntimeRuntimeCallLike; fallback: WestendRuntimeRuntimeCallLike };
+            params: { main: WestendRuntimeRuntimeCall; fallback: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -1359,18 +1360,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Root_.
      *
      * @param {WestendRuntimeOriginCaller} asOrigin
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     dispatchAsFallible: GenericTxCall<
       (
         asOrigin: WestendRuntimeOriginCaller,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAsFallible';
-            params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCallLike };
+            params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2264,14 +2265,14 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     schedule: GenericTxCall<
       (
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -2281,7 +2282,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
             };
           };
         },
@@ -2321,7 +2322,7 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     scheduleNamed: GenericTxCall<
       (
@@ -2329,7 +2330,7 @@ export interface ChainTx<
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -2340,7 +2341,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
             };
           };
         },
@@ -2372,14 +2373,14 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     scheduleAfter: GenericTxCall<
       (
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -2389,7 +2390,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
             };
           };
         },
@@ -2404,7 +2405,7 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     scheduleNamedAfter: GenericTxCall<
       (
@@ -2412,7 +2413,7 @@ export interface ChainTx<
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -2423,7 +2424,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
             };
           };
         },
@@ -2672,15 +2673,15 @@ export interface ChainTx<
     /**
      * Authenticates the sudo key and dispatches a function call with `Root` origin.
      *
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     sudo: GenericTxCall<
-      (call: WestendRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: WestendRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Sudo';
           palletCall: {
             name: 'Sudo';
-            params: { call: WestendRuntimeRuntimeCallLike };
+            params: { call: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2694,19 +2695,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Signed_.
      *
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     sudoUncheckedWeight: GenericTxCall<
       (
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Sudo';
           palletCall: {
             name: 'SudoUncheckedWeight';
-            params: { call: WestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: WestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -2739,18 +2740,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {MultiAddressLike} who
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     sudoAs: GenericTxCall<
       (
         who: MultiAddressLike,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Sudo';
           palletCall: {
             name: 'SudoAs';
-            params: { who: MultiAddressLike; call: WestendRuntimeRuntimeCallLike };
+            params: { who: MultiAddressLike; call: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2797,13 +2798,13 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {WestendRuntimeProxyType | undefined} forceProxyType
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     proxy: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: WestendRuntimeProxyType | undefined,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -2812,7 +2813,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: WestendRuntimeProxyType | undefined;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
             };
           };
         },
@@ -3107,14 +3108,14 @@ export interface ChainTx<
      * @param {MultiAddressLike} delegate
      * @param {MultiAddressLike} real
      * @param {WestendRuntimeProxyType | undefined} forceProxyType
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     proxyAnnounced: GenericTxCall<
       (
         delegate: MultiAddressLike,
         real: MultiAddressLike,
         forceProxyType: WestendRuntimeProxyType | undefined,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -3124,7 +3125,7 @@ export interface ChainTx<
               delegate: MultiAddressLike;
               real: MultiAddressLike;
               forceProxyType: WestendRuntimeProxyType | undefined;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
             };
           };
         },
@@ -3179,18 +3180,18 @@ export interface ChainTx<
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
      * @param {Array<AccountId32Like>} otherSignatories
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      **/
     asMultiThreshold1: GenericTxCall<
       (
         otherSignatories: Array<AccountId32Like>,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Multisig';
           palletCall: {
             name: 'AsMultiThreshold1';
-            params: { otherSignatories: Array<AccountId32Like>; call: WestendRuntimeRuntimeCallLike };
+            params: { otherSignatories: Array<AccountId32Like>; call: WestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3244,7 +3245,7 @@ export interface ChainTx<
      * @param {number} threshold
      * @param {Array<AccountId32Like>} otherSignatories
      * @param {PalletMultisigTimepoint | undefined} maybeTimepoint
-     * @param {WestendRuntimeRuntimeCallLike} call
+     * @param {WestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} maxWeight
      **/
     asMulti: GenericTxCall<
@@ -3252,7 +3253,7 @@ export interface ChainTx<
         threshold: number,
         otherSignatories: Array<AccountId32Like>,
         maybeTimepoint: PalletMultisigTimepoint | undefined,
-        call: WestendRuntimeRuntimeCallLike,
+        call: WestendRuntimeRuntimeCall,
         maxWeight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
@@ -3263,7 +3264,7 @@ export interface ChainTx<
               threshold: number;
               otherSignatories: Array<AccountId32Like>;
               maybeTimepoint: PalletMultisigTimepoint | undefined;
-              call: WestendRuntimeRuntimeCallLike;
+              call: WestendRuntimeRuntimeCall;
               maxWeight: SpWeightsWeightV2Weight;
             };
           };
@@ -5211,6 +5212,36 @@ export interface ChainTx<
     [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
   };
   /**
+   * Pallet `UnpaidTransact`'s transaction calls
+   **/
+  unpaidTransact: {
+    /**
+     * Removes the window of `para`.
+     *
+     * Anybody can submit it, as a general transaction without a signature. It is valid if
+     * `para` is offboarded and has a window that is over.
+     *
+     * @param {PolkadotParachainPrimitivesPrimitivesId} para
+     **/
+    removeOffboarded: GenericTxCall<
+      (para: PolkadotParachainPrimitivesPrimitivesId) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'UnpaidTransact';
+          palletCall: {
+            name: 'RemoveOffboarded';
+            params: { para: PolkadotParachainPrimitivesPrimitivesId };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Generic pallet tx call
+     **/
+    [callName: string]: GenericTxCall<TxCall<ChainKnownTypes>>;
+  };
+  /**
    * Pallet `Registrar`'s transaction calls
    **/
   registrar: {
@@ -5307,7 +5338,9 @@ export interface ChainTx<
      * Deregister a Para Id, freeing all data and returning any deposit.
      *
      * The caller must be Root, the `para` owner, or the `para` itself. The para must be an
-     * on-demand parachain.
+     * on-demand parachain. It is scheduled for offboarding and the deposit is only returned
+     * when Root or the manager calls this again once the para is offboarded, even if the para
+     * is locked.
      *
      * @param {PolkadotParachainPrimitivesPrimitivesId} id
      **/
@@ -7031,9 +7064,14 @@ export interface ChainTx<
      * Claims assets trapped on this pallet because of leftover assets during XCM execution.
      *
      * - `origin`: Anyone can call this extrinsic.
-     * - `assets`: The exact assets that were trapped. Use the version to specify what version
-     * was the latest when they were trapped.
+     * - `assets`: The assets to claim. Use the version to specify what version was the latest
+     * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+     * assets that were trapped.
      * - `beneficiary`: The location/account where the claimed assets will be deposited.
+     *
+     * This also claims traps made before trapped assets were held by the trap account (see
+     * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+     * together with any assets still unclaimed in them.
      *
      * The weight of this call is linear in the number of assets claimed.
      *

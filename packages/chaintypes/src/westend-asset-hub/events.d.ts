@@ -30,6 +30,7 @@ import type {
   XcmV5TraitsError,
   StagingXcmV5Response,
   XcmVersionedAssets,
+  StagingXcmV5Asset,
   StagingXcmV5AssetAssets,
   XcmVersionedLocation,
   CumulusPrimitivesCoreAggregateMessageOrigin,
@@ -46,11 +47,6 @@ import type {
   AssetsCommonLocalAndForeignAssetsForeignAssetReserveData,
   PalletPsmCircuitBreakerLevel,
   AssetHubWestendRuntimeOriginCaller,
-  SpPriceOraclePairId,
-  PalletPriceOracleParameters,
-  PalletPriceOraclePause,
-  SpPriceOracleMarketVenueId,
-  SpPriceOracleMarketMarketId,
   PalletStateTrieMigrationMigrationCompute,
   PalletStateTrieMigrationError,
   PalletStakingAsyncRewardDestination,
@@ -914,15 +910,16 @@ export interface ChainEvents extends GenericChainEvents {
     ReportPeriodSet: GenericPalletEvent<'ValidatorCollators', 'ReportPeriodSet', { period: number }>;
 
     /**
-     * The block counts of `authors` authors were removed. The `reported` of them in the
-     * stored set were handed to the reporter and the others were dropped.
+     * The block counts of `authors` drawn authors were removed. The `reported` of them in the
+     * stored set were handed to the reporter, and the others, which are not in the stored
+     * set, were dropped.
      **/
     BlocksReported: GenericPalletEvent<'ValidatorCollators', 'BlocksReported', { authors: number; reported: number }>;
 
     /**
      * The reporter rejected the block counts. The counts of the `kept` authors in the stored
-     * set are kept for the next report, and those of the `dropped` other authors were
-     * removed.
+     * set are kept for the next report, and those of the `dropped` authors that are not in
+     * the stored set were removed.
      **/
     BlocksReportFailed: GenericPalletEvent<
       'ValidatorCollators',
@@ -1186,12 +1183,31 @@ export interface ChainEvents extends GenericChainEvents {
     ResponseTaken: GenericPalletEvent<'PolkadotXcm', 'ResponseTaken', { queryId: bigint }>;
 
     /**
-     * Some assets have been placed in an asset trap.
+     * Some assets have been placed in an asset trap: they are held by the trap account and
+     * claimable by `origin`.
+     *
+     * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+     * claims don't need it.
      **/
     AssetsTrapped: GenericPalletEvent<
       'PolkadotXcm',
       'AssetsTrapped',
       { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets }
+    >;
+
+    /**
+     * The trap account could not receive this `asset`, so it was burned instead of being held
+     * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+     * other assets trapped with it.
+     *
+     * It becomes claimable once the trap account is funded with the asset, by the asset's
+     * issuer or through governance. Use this event as evidence. `hash` is the hash of
+     * `origin` and `asset` alone, for events only.
+     **/
+    AssetsTrapFailed: GenericPalletEvent<
+      'PolkadotXcm',
+      'AssetsTrapFailed',
+      { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError }
     >;
 
     /**
@@ -1305,7 +1321,8 @@ export interface ChainEvents extends GenericChainEvents {
     >;
 
     /**
-     * Some assets have been claimed from an asset trap
+     * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+     * `assets`, for events only.
      **/
     AssetsClaimed: GenericPalletEvent<
       'PolkadotXcm',
@@ -3819,74 +3836,6 @@ export interface ChainEvents extends GenericChainEvents {
         newAdmin: AssetHubWestendRuntimeOriginCaller;
       }
     >;
-
-    /**
-     * Generic pallet event
-     **/
-    [prop: string]: GenericPalletEvent;
-  };
-  /**
-   * Pallet `PriceOracle`'s events
-   **/
-  priceOracle: {
-    /**
-     * The price of a pair changed.
-     **/
-    PriceUpdated: GenericPalletEvent<
-      'PriceOracle',
-      'PriceUpdated',
-      { pair: SpPriceOraclePairId; price: FixedU128; signers: number }
-    >;
-
-    /**
-     * The reports of a block were processed.
-     **/
-    ReportsProcessed: GenericPalletEvent<'PriceOracle', 'ReportsProcessed', { accepted: number; rejected: number }>;
-
-    /**
-     * The parameters were set.
-     **/
-    ParametersSet: GenericPalletEvent<'PriceOracle', 'ParametersSet', { params: PalletPriceOracleParameters }>;
-
-    /**
-     * The pause was set, or lifted if `None`.
-     **/
-    PauseSet: GenericPalletEvent<'PriceOracle', 'PauseSet', { pause?: PalletPriceOraclePause | undefined }>;
-
-    /**
-     * A venue was added or updated.
-     **/
-    VenueSet: GenericPalletEvent<'PriceOracle', 'VenueSet', { id: SpPriceOracleMarketVenueId }>;
-
-    /**
-     * A venue was removed.
-     **/
-    VenueRemoved: GenericPalletEvent<'PriceOracle', 'VenueRemoved', { id: SpPriceOracleMarketVenueId }>;
-
-    /**
-     * A market was added or updated.
-     **/
-    MarketSet: GenericPalletEvent<'PriceOracle', 'MarketSet', { id: SpPriceOracleMarketMarketId }>;
-
-    /**
-     * A market was removed.
-     **/
-    MarketRemoved: GenericPalletEvent<'PriceOracle', 'MarketRemoved', { id: SpPriceOracleMarketMarketId }>;
-
-    /**
-     * A pair was added or updated.
-     **/
-    PairSet: GenericPalletEvent<'PriceOracle', 'PairSet', { pair: SpPriceOraclePairId }>;
-
-    /**
-     * The cross rates of a pair were set.
-     **/
-    CrossRatesSet: GenericPalletEvent<'PriceOracle', 'CrossRatesSet', { pair: SpPriceOraclePairId }>;
-
-    /**
-     * A pair was removed.
-     **/
-    PairRemoved: GenericPalletEvent<'PriceOracle', 'PairRemoved', { pair: SpPriceOraclePairId }>;
 
     /**
      * Generic pallet event

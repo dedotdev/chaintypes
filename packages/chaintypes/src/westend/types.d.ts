@@ -11,10 +11,10 @@ import type {
   AccountId32,
   AccountId32Like,
   Perquintill,
-  FixedArray,
   Data,
   Perbill,
   BitSequence,
+  FixedArray,
   FixedU128,
   Era,
   Phase,
@@ -50,6 +50,7 @@ export type WestendRuntimeRuntimeCall =
   | { pallet: 'ParasDisputes'; palletCall: PolkadotRuntimeParachainsDisputesPalletCall }
   | { pallet: 'ParasSlashing'; palletCall: PolkadotRuntimeParachainsDisputesSlashingPalletCall }
   | { pallet: 'OnDemandAssignmentProvider'; palletCall: PolkadotRuntimeParachainsOnDemandPalletCall }
+  | { pallet: 'UnpaidTransact'; palletCall: PolkadotRuntimeParachainsUnpaidTransactPalletCall }
   | { pallet: 'Registrar'; palletCall: PolkadotRuntimeCommonParasRegistrarPalletCall }
   | { pallet: 'Slots'; palletCall: PolkadotRuntimeCommonSlotsPalletCall }
   | { pallet: 'ParasSudoWrapper'; palletCall: PolkadotRuntimeCommonParasSudoWrapperPalletCall }
@@ -94,6 +95,7 @@ export type WestendRuntimeRuntimeCallLike =
   | { pallet: 'ParasDisputes'; palletCall: PolkadotRuntimeParachainsDisputesPalletCallLike }
   | { pallet: 'ParasSlashing'; palletCall: PolkadotRuntimeParachainsDisputesSlashingPalletCallLike }
   | { pallet: 'OnDemandAssignmentProvider'; palletCall: PolkadotRuntimeParachainsOnDemandPalletCallLike }
+  | { pallet: 'UnpaidTransact'; palletCall: PolkadotRuntimeParachainsUnpaidTransactPalletCallLike }
   | { pallet: 'Registrar'; palletCall: PolkadotRuntimeCommonParasRegistrarPalletCallLike }
   | { pallet: 'Slots'; palletCall: PolkadotRuntimeCommonSlotsPalletCallLike }
   | { pallet: 'ParasSudoWrapper'; palletCall: PolkadotRuntimeCommonParasSudoWrapperPalletCallLike }
@@ -1180,7 +1182,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'AsDerivative'; params: { index: number; call: WestendRuntimeRuntimeCallLike } }
+  | { name: 'AsDerivative'; params: { index: number; call: WestendRuntimeRuntimeCall } }
   /**
    * Send a batch of dispatch calls and atomically execute them.
    * The whole transaction will rollback and fail if any of the calls failed.
@@ -1205,7 +1207,7 @@ export type PalletUtilityCallLike =
    * ## Complexity
    * - O(1).
    **/
-  | { name: 'DispatchAs'; params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCallLike } }
+  | { name: 'DispatchAs'; params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCall } }
   /**
    * Send a batch of dispatch calls.
    * Unlike `batch`, it allows errors and won't interrupt.
@@ -1230,7 +1232,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Root_.
    **/
-  | { name: 'WithWeight'; params: { call: WestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
+  | { name: 'WithWeight'; params: { call: WestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
    * Dispatch a fallback call in the event the main call fails to execute.
    * May be called from any origin except `None`.
@@ -1256,7 +1258,7 @@ export type PalletUtilityCallLike =
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
    **/
-  | { name: 'IfElse'; params: { main: WestendRuntimeRuntimeCallLike; fallback: WestendRuntimeRuntimeCallLike } }
+  | { name: 'IfElse'; params: { main: WestendRuntimeRuntimeCall; fallback: WestendRuntimeRuntimeCall } }
   /**
    * Dispatches a function call with a provided origin.
    *
@@ -1264,88 +1266,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Root_.
    **/
-  | {
-      name: 'DispatchAsFallible';
-      params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCallLike };
-    };
-
-export type WestendRuntimeOriginCaller =
-  | { type: 'System'; value: FrameSupportDispatchRawOrigin }
-  | { type: 'ParachainsOrigin'; value: PolkadotRuntimeParachainsOriginPalletOrigin }
-  | { type: 'XcmPallet'; value: PalletXcmOrigin };
-
-export type FrameSupportDispatchRawOrigin =
-  | { type: 'Root' }
-  | { type: 'Signed'; value: AccountId32 }
-  | { type: 'None' }
-  | { type: 'Authorized' };
-
-export type PolkadotRuntimeParachainsOriginPalletOrigin = {
-  type: 'Parachain';
-  value: PolkadotParachainPrimitivesPrimitivesId;
-};
-
-export type PolkadotParachainPrimitivesPrimitivesId = number;
-
-export type PalletXcmOrigin =
-  | { type: 'Xcm'; value: StagingXcmV5Location }
-  | { type: 'Response'; value: StagingXcmV5Location };
-
-export type StagingXcmV5Location = { parents: number; interior: StagingXcmV5Junctions };
-
-export type StagingXcmV5Junctions =
-  | { type: 'Here' }
-  | { type: 'X1'; value: FixedArray<StagingXcmV5Junction, 1> }
-  | { type: 'X2'; value: FixedArray<StagingXcmV5Junction, 2> }
-  | { type: 'X3'; value: FixedArray<StagingXcmV5Junction, 3> }
-  | { type: 'X4'; value: FixedArray<StagingXcmV5Junction, 4> }
-  | { type: 'X5'; value: FixedArray<StagingXcmV5Junction, 5> }
-  | { type: 'X6'; value: FixedArray<StagingXcmV5Junction, 6> }
-  | { type: 'X7'; value: FixedArray<StagingXcmV5Junction, 7> }
-  | { type: 'X8'; value: FixedArray<StagingXcmV5Junction, 8> };
-
-export type StagingXcmV5Junction =
-  | { type: 'Parachain'; value: number }
-  | { type: 'AccountId32'; value: { network?: StagingXcmV5JunctionNetworkId | undefined; id: FixedBytes<32> } }
-  | { type: 'AccountIndex64'; value: { network?: StagingXcmV5JunctionNetworkId | undefined; index: bigint } }
-  | { type: 'AccountKey20'; value: { network?: StagingXcmV5JunctionNetworkId | undefined; key: FixedBytes<20> } }
-  | { type: 'PalletInstance'; value: number }
-  | { type: 'GeneralIndex'; value: bigint }
-  | { type: 'GeneralKey'; value: { length: number; data: FixedBytes<32> } }
-  | { type: 'OnlyChild' }
-  | { type: 'Plurality'; value: { id: XcmV3JunctionBodyId; part: XcmV3JunctionBodyPart } }
-  | { type: 'GlobalConsensus'; value: StagingXcmV5JunctionNetworkId };
-
-export type StagingXcmV5JunctionNetworkId =
-  | { type: 'ByGenesis'; value: FixedBytes<32> }
-  | { type: 'ByFork'; value: { blockNumber: bigint; blockHash: FixedBytes<32> } }
-  | { type: 'Polkadot' }
-  | { type: 'Kusama' }
-  | { type: 'Ethereum'; value: { chainId: bigint } }
-  | { type: 'BitcoinCore' }
-  | { type: 'BitcoinCash' }
-  | { type: 'PolkadotBulletin' };
-
-export type XcmV3JunctionBodyId =
-  | { type: 'Unit' }
-  | { type: 'Moniker'; value: FixedBytes<4> }
-  | { type: 'Index'; value: number }
-  | { type: 'Executive' }
-  | { type: 'Technical' }
-  | { type: 'Legislative' }
-  | { type: 'Judicial' }
-  | { type: 'Defense' }
-  | { type: 'Administration' }
-  | { type: 'Treasury' };
-
-export type XcmV3JunctionBodyPart =
-  | { type: 'Voice' }
-  | { type: 'Members'; value: { count: number } }
-  | { type: 'Fraction'; value: { nom: number; denom: number } }
-  | { type: 'AtLeastProportion'; value: { nom: number; denom: number } }
-  | { type: 'MoreThanProportion'; value: { nom: number; denom: number } };
-
-export type SpWeightsWeightV2Weight = { refTime: bigint; proofSize: bigint };
+  | { name: 'DispatchAsFallible'; params: { asOrigin: WestendRuntimeOriginCaller; call: WestendRuntimeRuntimeCall } };
 
 /**
  * Identity pallet declaration.
@@ -2247,7 +2168,7 @@ export type PalletSchedulerCallLike =
         when: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -2267,7 +2188,7 @@ export type PalletSchedulerCallLike =
         when: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -2283,7 +2204,7 @@ export type PalletSchedulerCallLike =
         after: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -2296,7 +2217,7 @@ export type PalletSchedulerCallLike =
         after: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -2463,7 +2384,7 @@ export type PalletSudoCallLike =
   /**
    * Authenticates the sudo key and dispatches a function call with `Root` origin.
    **/
-  | { name: 'Sudo'; params: { call: WestendRuntimeRuntimeCallLike } }
+  | { name: 'Sudo'; params: { call: WestendRuntimeRuntimeCall } }
   /**
    * Authenticates the sudo key and dispatches a function call with `Root` origin.
    * This function does not check the weight of the call, and instead allows the
@@ -2471,7 +2392,7 @@ export type PalletSudoCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'SudoUncheckedWeight'; params: { call: WestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
+  | { name: 'SudoUncheckedWeight'; params: { call: WestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
    * Authenticates the current sudo key and sets the given AccountId (`new`) as the new sudo
    * key.
@@ -2483,13 +2404,15 @@ export type PalletSudoCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'SudoAs'; params: { who: MultiAddressLike; call: WestendRuntimeRuntimeCallLike } }
+  | { name: 'SudoAs'; params: { who: MultiAddressLike; call: WestendRuntimeRuntimeCall } }
   /**
    * Permanently removes the sudo key.
    *
    * **This cannot be un-done.**
    **/
   | { name: 'RemoveKey' };
+
+export type SpWeightsWeightV2Weight = { refTime: bigint; proofSize: bigint };
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -2689,7 +2612,7 @@ export type PalletProxyCallLike =
       params: {
         real: MultiAddressLike;
         forceProxyType?: WestendRuntimeProxyType | undefined;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -2835,7 +2758,7 @@ export type PalletProxyCallLike =
         delegate: MultiAddressLike;
         real: MultiAddressLike;
         forceProxyType?: WestendRuntimeProxyType | undefined;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
       };
     }
   /**
@@ -3052,10 +2975,7 @@ export type PalletMultisigCallLike =
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
-  | {
-      name: 'AsMultiThreshold1';
-      params: { otherSignatories: Array<AccountId32Like>; call: WestendRuntimeRuntimeCallLike };
-    }
+  | { name: 'AsMultiThreshold1'; params: { otherSignatories: Array<AccountId32Like>; call: WestendRuntimeRuntimeCall } }
   /**
    * Register approval for a dispatch to be made from a deterministic composite account if
    * approved by a total of `threshold - 1` of `other_signatories`.
@@ -3106,7 +3026,7 @@ export type PalletMultisigCallLike =
         threshold: number;
         otherSignatories: Array<AccountId32Like>;
         maybeTimepoint?: PalletMultisigTimepoint | undefined;
-        call: WestendRuntimeRuntimeCallLike;
+        call: WestendRuntimeRuntimeCall;
         maxWeight: SpWeightsWeightV2Weight;
       };
     }
@@ -3731,6 +3651,8 @@ export type PolkadotPrimitivesV9CandidateDescriptorV2 = {
   paraHead: H256;
   validationCodeHash: PolkadotParachainPrimitivesPrimitivesValidationCodeHash;
 };
+
+export type PolkadotParachainPrimitivesPrimitivesId = number;
 
 export type PolkadotParachainPrimitivesPrimitivesValidationCodeHash = H256;
 
@@ -4542,6 +4464,27 @@ export type PolkadotRuntimeParachainsOnDemandPalletCallLike =
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
  **/
+export type PolkadotRuntimeParachainsUnpaidTransactPalletCall =
+  /**
+   * Removes the window of `para`.
+   *
+   * Anybody can submit it, as a general transaction without a signature. It is valid if
+   * `para` is offboarded and has a window that is over.
+   **/
+  { name: 'RemoveOffboarded'; params: { para: PolkadotParachainPrimitivesPrimitivesId } };
+
+export type PolkadotRuntimeParachainsUnpaidTransactPalletCallLike =
+  /**
+   * Removes the window of `para`.
+   *
+   * Anybody can submit it, as a general transaction without a signature. It is valid if
+   * `para` is offboarded and has a window that is over.
+   **/
+  { name: 'RemoveOffboarded'; params: { para: PolkadotParachainPrimitivesPrimitivesId } };
+
+/**
+ * Contains a variant per dispatchable extrinsic that this pallet has.
+ **/
 export type PolkadotRuntimeCommonParasRegistrarPalletCall =
   /**
    * Register head data and validation code for a reserved Para Id.
@@ -4598,7 +4541,9 @@ export type PolkadotRuntimeCommonParasRegistrarPalletCall =
    * Deregister a Para Id, freeing all data and returning any deposit.
    *
    * The caller must be Root, the `para` owner, or the `para` itself. The para must be an
-   * on-demand parachain.
+   * on-demand parachain. It is scheduled for offboarding and the deposit is only returned
+   * when Root or the manager calls this again once the para is offboarded, even if the para
+   * is locked.
    **/
   | { name: 'Deregister'; params: { id: PolkadotParachainPrimitivesPrimitivesId } }
   /**
@@ -4741,7 +4686,9 @@ export type PolkadotRuntimeCommonParasRegistrarPalletCallLike =
    * Deregister a Para Id, freeing all data and returning any deposit.
    *
    * The caller must be Root, the `para` owner, or the `para` itself. The para must be an
-   * on-demand parachain.
+   * on-demand parachain. It is scheduled for offboarding and the deposit is only returned
+   * when Root or the manager calls this again once the para is offboarded, even if the para
+   * is locked.
    **/
   | { name: 'Deregister'; params: { id: PolkadotParachainPrimitivesPrimitivesId } }
   /**
@@ -5171,6 +5118,25 @@ export type XcmV3JunctionNetworkId =
   | { type: 'BitcoinCash' }
   | { type: 'PolkadotBulletin' };
 
+export type XcmV3JunctionBodyId =
+  | { type: 'Unit' }
+  | { type: 'Moniker'; value: FixedBytes<4> }
+  | { type: 'Index'; value: number }
+  | { type: 'Executive' }
+  | { type: 'Technical' }
+  | { type: 'Legislative' }
+  | { type: 'Judicial' }
+  | { type: 'Defense' }
+  | { type: 'Administration' }
+  | { type: 'Treasury' };
+
+export type XcmV3JunctionBodyPart =
+  | { type: 'Voice' }
+  | { type: 'Members'; value: { count: number } }
+  | { type: 'Fraction'; value: { nom: number; denom: number } }
+  | { type: 'AtLeastProportion'; value: { nom: number; denom: number } }
+  | { type: 'MoreThanProportion'; value: { nom: number; denom: number } };
+
 export type XcmV3MultiassetFungibility =
   | { type: 'Fungible'; value: bigint }
   | { type: 'NonFungible'; value: XcmV3MultiassetAssetInstance };
@@ -5567,6 +5533,41 @@ export type StagingXcmV5AssetAssets = Array<StagingXcmV5Asset>;
 export type StagingXcmV5Asset = { id: StagingXcmV5AssetAssetId; fun: StagingXcmV5AssetFungibility };
 
 export type StagingXcmV5AssetAssetId = StagingXcmV5Location;
+
+export type StagingXcmV5Location = { parents: number; interior: StagingXcmV5Junctions };
+
+export type StagingXcmV5Junctions =
+  | { type: 'Here' }
+  | { type: 'X1'; value: FixedArray<StagingXcmV5Junction, 1> }
+  | { type: 'X2'; value: FixedArray<StagingXcmV5Junction, 2> }
+  | { type: 'X3'; value: FixedArray<StagingXcmV5Junction, 3> }
+  | { type: 'X4'; value: FixedArray<StagingXcmV5Junction, 4> }
+  | { type: 'X5'; value: FixedArray<StagingXcmV5Junction, 5> }
+  | { type: 'X6'; value: FixedArray<StagingXcmV5Junction, 6> }
+  | { type: 'X7'; value: FixedArray<StagingXcmV5Junction, 7> }
+  | { type: 'X8'; value: FixedArray<StagingXcmV5Junction, 8> };
+
+export type StagingXcmV5Junction =
+  | { type: 'Parachain'; value: number }
+  | { type: 'AccountId32'; value: { network?: StagingXcmV5JunctionNetworkId | undefined; id: FixedBytes<32> } }
+  | { type: 'AccountIndex64'; value: { network?: StagingXcmV5JunctionNetworkId | undefined; index: bigint } }
+  | { type: 'AccountKey20'; value: { network?: StagingXcmV5JunctionNetworkId | undefined; key: FixedBytes<20> } }
+  | { type: 'PalletInstance'; value: number }
+  | { type: 'GeneralIndex'; value: bigint }
+  | { type: 'GeneralKey'; value: { length: number; data: FixedBytes<32> } }
+  | { type: 'OnlyChild' }
+  | { type: 'Plurality'; value: { id: XcmV3JunctionBodyId; part: XcmV3JunctionBodyPart } }
+  | { type: 'GlobalConsensus'; value: StagingXcmV5JunctionNetworkId };
+
+export type StagingXcmV5JunctionNetworkId =
+  | { type: 'ByGenesis'; value: FixedBytes<32> }
+  | { type: 'ByFork'; value: { blockNumber: bigint; blockHash: FixedBytes<32> } }
+  | { type: 'Polkadot' }
+  | { type: 'Kusama' }
+  | { type: 'Ethereum'; value: { chainId: bigint } }
+  | { type: 'BitcoinCore' }
+  | { type: 'BitcoinCash' }
+  | { type: 'PolkadotBulletin' };
 
 export type StagingXcmV5AssetFungibility =
   | { type: 'Fungible'; value: bigint }
@@ -6545,9 +6546,14 @@ export type PalletXcmCall =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -6883,9 +6889,14 @@ export type PalletXcmCallLike =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -7437,6 +7448,26 @@ export type PolkadotRuntimeCommonIdentityMigratorPalletCallLike =
    * Instruction.
    **/
   | { name: 'PokeDeposit'; params: { who: AccountId32Like } };
+
+export type WestendRuntimeOriginCaller =
+  | { type: 'System'; value: FrameSupportDispatchRawOrigin }
+  | { type: 'ParachainsOrigin'; value: PolkadotRuntimeParachainsOriginPalletOrigin }
+  | { type: 'XcmPallet'; value: PalletXcmOrigin };
+
+export type FrameSupportDispatchRawOrigin =
+  | { type: 'Root' }
+  | { type: 'Signed'; value: AccountId32 }
+  | { type: 'None' }
+  | { type: 'Authorized' };
+
+export type PolkadotRuntimeParachainsOriginPalletOrigin = {
+  type: 'Parachain';
+  value: PolkadotParachainPrimitivesPrimitivesId;
+};
+
+export type PalletXcmOrigin =
+  | { type: 'Xcm'; value: StagingXcmV5Location }
+  | { type: 'Response'; value: StagingXcmV5Location };
 
 export type FrameSystemExtensionsAuthorizeCall = {};
 
@@ -9042,9 +9073,26 @@ export type PalletXcmEvent =
    **/
   | { name: 'ResponseTaken'; data: { queryId: bigint } }
   /**
-   * Some assets have been placed in an asset trap.
+   * Some assets have been placed in an asset trap: they are held by the trap account and
+   * claimable by `origin`.
+   *
+   * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+   * claims don't need it.
    **/
   | { name: 'AssetsTrapped'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
+  /**
+   * The trap account could not receive this `asset`, so it was burned instead of being held
+   * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+   * other assets trapped with it.
+   *
+   * It becomes claimable once the trap account is funded with the asset, by the asset's
+   * issuer or through governance. Use this event as evidence. `hash` is the hash of
+   * `origin` and `asset` alone, for events only.
+   **/
+  | {
+      name: 'AssetsTrapFailed';
+      data: { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError };
+    }
   /**
    * An XCM version change notification message has been attempted to be sent.
    *
@@ -9126,7 +9174,8 @@ export type PalletXcmEvent =
    **/
   | { name: 'FeesPaid'; data: { paying: StagingXcmV5Location; fees: StagingXcmV5AssetAssets } }
   /**
-   * Some assets have been claimed from an asset trap
+   * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+   * `assets`, for events only.
    **/
   | { name: 'AssetsClaimed'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
   /**
@@ -10099,6 +10148,8 @@ export type PolkadotRuntimeParachainsInclusionCandidatePendingAvailability = {
   backedInNumber: number;
   backingGroup: PolkadotPrimitivesV9GroupIndex;
 };
+
+export type PolkadotPrimitivesV9SpeculativeStreamsRoot = H256;
 
 /**
  * The `Error` enum of this pallet.

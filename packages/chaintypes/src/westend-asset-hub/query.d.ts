@@ -69,9 +69,10 @@ import type {
   CumulusPalletXcmpQueueQueueConfigData,
   PalletXcmQueryStatus,
   XcmVersionedLocation,
+  XcmVersionedAssetId,
+  StagingXcmV5AssetAssetInstance,
   PalletXcmVersionMigrationStage,
   PalletXcmRemoteLockedFungibleRecord,
-  XcmVersionedAssetId,
   StagingXcmV5Xcm,
   PalletXcmAuthorizedAliasesEntry,
   BpXcmBridgeHubRouterBridgeState,
@@ -124,16 +125,6 @@ import type {
   PalletPsmPsmInfo,
   PalletPsmPsmAdminInfo,
   PalletPsmExternalAssetInfo,
-  PalletPriceOracleVote,
-  SpPriceOraclePairId,
-  FrameSupportPricePricePoint,
-  PalletPriceOracleParameters,
-  PalletPriceOraclePause,
-  PalletPriceOraclePairConfig,
-  PalletPriceOracleRegistryVenue,
-  SpPriceOracleMarketVenueId,
-  PalletPriceOracleRegistryStoredMarket,
-  SpPriceOracleMarketMarketId,
   PalletStateTrieMigrationMigrationTask,
   PalletStateTrieMigrationMigrationLimits,
   PalletStakingAsyncLedgerStakingLedger,
@@ -599,6 +590,14 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<Array<Bytes>> =} callback
      **/
     pendingUpwardMessages: GenericStorageQuery<() => Array<Bytes>>;
+
+    /**
+     * The total size of the upward messages that are still pending and not yet sent to
+     * the relay chain.
+     *
+     * @param {Callback<bigint> =} callback
+     **/
+    pendingUpwardMessagesSize: GenericStorageQuery<() => bigint>;
 
     /**
      * Upward signals that are still pending and not yet sent to the relay chain.
@@ -1251,6 +1250,8 @@ export interface ChainStorage extends GenericChainStorage {
      * subset of [`ExternalValidatorSet`]. Otherwise it belongs to the era of
      * [`ExternalValidatorSet`] and is a subset of it, of at most [`MaxCollators`] validators.
      *
+     * Only the blocks of authors in it are counted in [`AuthoredBlocks`].
+     *
      * @param {Callback<PalletValidatorCollatorsEraCollators | undefined> =} callback
      **/
     drawnCollators: GenericStorageQuery<() => PalletValidatorCollatorsEraCollators | undefined>;
@@ -1279,7 +1280,7 @@ export interface ChainStorage extends GenericChainStorage {
     reportPeriod: GenericStorageQuery<() => number>;
 
     /**
-     * Blocks authored since the last report, per author.
+     * Blocks authored since the last report, per drawn author.
      *
      * @param {AccountId32Like} arg
      * @param {Callback<number> =} callback
@@ -1462,13 +1463,55 @@ export interface ChainStorage extends GenericChainStorage {
     queries: GenericStorageQuery<(arg: bigint) => PalletXcmQueryStatus | undefined, bigint>;
 
     /**
-     * The existing asset traps.
+     * The trapped fungible assets: for each claimer and asset, the amount the claimer can claim.
+     *
+     * The trapped assets themselves are held by the trap account (see
+     * [`Config::TrapAccountLocation`]). Amounts trapped for the same claimer and asset add up, and
+     * a claim can take any part of them.
+     *
+     * Keys are encoded in the XCM version current when the assets were trapped. Claims look them
+     * up in the version named by their ticket, the current one by default.
+     *
+     * @param {[XcmVersionedLocation, XcmVersionedAssetId]} arg
+     * @param {Callback<bigint> =} callback
+     **/
+    heldAssetTraps: GenericStorageQuery<
+      (arg: [XcmVersionedLocation, XcmVersionedAssetId]) => bigint,
+      [XcmVersionedLocation, XcmVersionedAssetId]
+    >;
+
+    /**
+     * The trapped non-fungible assets: each key is a claimer, an asset class and an instance of
+     * it that the claimer can claim.
+     *
+     * The trapped instances are held by the trap account, like the fungible assets in
+     * [`HeldAssetTraps`], and their keys are encoded the same way.
+     *
+     * @param {[XcmVersionedLocation, XcmVersionedAssetId, StagingXcmV5AssetAssetInstance]} arg
+     * @param {Callback<[] | undefined> =} callback
+     **/
+    heldNonFungibleAssetTraps: GenericStorageQuery<
+      (arg: [XcmVersionedLocation, XcmVersionedAssetId, StagingXcmV5AssetAssetInstance]) => [] | undefined,
+      [XcmVersionedLocation, XcmVersionedAssetId, StagingXcmV5AssetAssetInstance]
+    >;
+
+    /**
+     * Asset traps made before trapped assets were held by the trap account. Nothing is added
+     * here anymore; entries are only removed when claimed.
      *
      * Key is the blake2 256 hash of (origin, versioned `Assets`) pair. Value is the number of
      * times this pair has been trapped (usually just 1 if it exists at all).
      *
+     * Stored under the `AssetTraps` storage prefix, where these traps were recorded before, so
+     * that they become legacy traps without being moved.
+     *
+     * Deprecated: legacy traps will be removed by December 2027, together with any assets still
+     * unclaimed in them. See the [crate docs](crate#legacy-traps-deprecated).
+     *
      * @param {H256} arg
      * @param {Callback<number> =} callback
+     *
+     * @deprecated Legacy asset traps will be removed by December 2027, together with any assets still unclaimed in them. New traps are recorded in `HeldAssetTraps`.
      **/
     assetTraps: GenericStorageQuery<(arg: H256) => number, H256>;
 
@@ -2867,112 +2910,6 @@ export interface ChainStorage extends GenericChainStorage {
     [storage: string]: GenericStorageQuery;
   };
   /**
-   * Pallet `PriceOracle`'s storage queries
-   **/
-  priceOracle: {
-    /**
-     * Latest vote of every signer, per pair. Sorted by signer.
-     *
-     * @param {SpPriceOraclePairId} arg
-     * @param {Callback<Array<PalletPriceOracleVote>> =} callback
-     **/
-    votes: GenericStorageQuery<(arg: SpPriceOraclePairId) => Array<PalletPriceOracleVote>, SpPriceOraclePairId>;
-
-    /**
-     * Latest price per pair.
-     *
-     * @param {SpPriceOraclePairId} arg
-     * @param {Callback<FrameSupportPricePricePoint | undefined> =} callback
-     **/
-    prices: GenericStorageQuery<
-      (arg: SpPriceOraclePairId) => FrameSupportPricePricePoint | undefined,
-      SpPriceOraclePairId
-    >;
-
-    /**
-     * Tunable parameters, set by [`Config::AdminOrigin`].
-     *
-     * While unset, no reports are accepted and no prices are published.
-     *
-     * @param {Callback<PalletPriceOracleParameters | undefined> =} callback
-     **/
-    params: GenericStorageQuery<() => PalletPriceOracleParameters | undefined>;
-
-    /**
-     * What is paused, set by [`Config::AdminOrigin`]. Nothing is paused while unset.
-     *
-     * @param {Callback<PalletPriceOraclePause | undefined> =} callback
-     **/
-    paused: GenericStorageQuery<() => PalletPriceOraclePause | undefined>;
-
-    /**
-     * Registered pairs and their settings.
-     *
-     * @param {SpPriceOraclePairId} arg
-     * @param {Callback<PalletPriceOraclePairConfig | undefined> =} callback
-     **/
-    pairs: GenericStorageQuery<
-      (arg: SpPriceOraclePairId) => PalletPriceOraclePairConfig | undefined,
-      SpPriceOraclePairId
-    >;
-
-    /**
-     * Counter for the related counted storage map
-     *
-     * @param {Callback<number> =} callback
-     **/
-    counterForPairs: GenericStorageQuery<() => number>;
-
-    /**
-     * Other ways to price a pair, as `(source, rate)` such that `pair = source * rate`.
-     *
-     * E.g. DOT/USD => [(DOT/USDT, USDT/USD), (DOT/USDC, USDC/USD)].
-     *
-     * Read by the oracle nodes; not used by the on-chain vote.
-     *
-     * @param {SpPriceOraclePairId} arg
-     * @param {Callback<Array<[SpPriceOraclePairId, SpPriceOraclePairId]>> =} callback
-     **/
-    crossRates: GenericStorageQuery<
-      (arg: SpPriceOraclePairId) => Array<[SpPriceOraclePairId, SpPriceOraclePairId]>,
-      SpPriceOraclePairId
-    >;
-
-    /**
-     * Registered venues. Read by the oracle nodes; not used by the on-chain vote.
-     *
-     * @param {SpPriceOracleMarketVenueId} arg
-     * @param {Callback<PalletPriceOracleRegistryVenue | undefined> =} callback
-     **/
-    venues: GenericStorageQuery<
-      (arg: SpPriceOracleMarketVenueId) => PalletPriceOracleRegistryVenue | undefined,
-      SpPriceOracleMarketVenueId
-    >;
-
-    /**
-     * Registered markets. Read by the oracle nodes; not used by the on-chain vote.
-     *
-     * @param {SpPriceOracleMarketMarketId} arg
-     * @param {Callback<PalletPriceOracleRegistryStoredMarket | undefined> =} callback
-     **/
-    markets: GenericStorageQuery<
-      (arg: SpPriceOracleMarketMarketId) => PalletPriceOracleRegistryStoredMarket | undefined,
-      SpPriceOracleMarketMarketId
-    >;
-
-    /**
-     * Whether the inherent has been processed in the current block.
-     *
-     * @param {Callback<boolean> =} callback
-     **/
-    didProcess: GenericStorageQuery<() => boolean>;
-
-    /**
-     * Generic pallet storage query
-     **/
-    [storage: string]: GenericStorageQuery;
-  };
-  /**
    * Pallet `StateTrieMigration`'s storage queries
    **/
   stateTrieMigration: {
@@ -3267,7 +3204,8 @@ export interface ChainStorage extends GenericChainStorage {
      * 2. Switching to nominator role
      * 3. Using the shorter nominator unbonding duration to withdraw funds before being slashed
      *
-     * Updated when era snapshots are created (in `ErasStakersPaged`/`ErasStakersOverview`).
+     * Updated when era snapshots are created (in `ErasStakersPaged`/`ErasStakersOverview`) and
+     * when the stash is removed from `Validators`.
      * Cleaned up when the stash is killed (fully withdrawn/reaped).
      *
      * @param {AccountId32Like} arg

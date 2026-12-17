@@ -2526,6 +2526,20 @@ export interface ChainErrors extends GenericChainErrors {
     ReceiptTooLarge: GenericPalletError;
 
     /**
+     * The pallet's storage is not migrated: a multi-block migration is running, or the
+     * on-chain storage version is below the in-code one.
+     *
+     * Calls, instantiations, code upload and removal, `set_code` and their dry runs are
+     * refused during that time. A migration reads and rewrites deposits over several blocks
+     * and expects them to stay as it found them, and a row a migration has not moved yet
+     * reads as absent. A runtime that does not list the pallet's migrations has its contract
+     * calls refused. The read-only runtime APIs `code`, `balance`, `get_storage` and
+     * `get_storage_var_key` are served during that time and read such a row as absent: no
+     * code, `DoesntExist`, a balance without dust.
+     **/
+    MigrationsOngoing: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;
@@ -2782,60 +2796,6 @@ export interface ChainErrors extends GenericChainErrors {
      * The PSM reserve account cannot receive the external asset.
      **/
     ReserveCannotReceive: GenericPalletError;
-
-    /**
-     * Generic pallet error
-     **/
-    [error: string]: GenericPalletError;
-  };
-  /**
-   * Pallet `PriceOracle`'s errors
-   **/
-  priceOracle: {
-    /**
-     * A parameter is out of its valid range.
-     **/
-    InvalidParameters: GenericPalletError;
-
-    /**
-     * The venue is not registered.
-     **/
-    UnknownVenue: GenericPalletError;
-
-    /**
-     * The market is not registered.
-     **/
-    UnknownMarket: GenericPalletError;
-
-    /**
-     * The pair is not registered.
-     **/
-    UnknownPair: GenericPalletError;
-
-    /**
-     * The venue still has markets.
-     **/
-    VenueInUse: GenericPalletError;
-
-    /**
-     * The pair still has markets, or is used in the cross rates of another pair.
-     **/
-    PairInUse: GenericPalletError;
-
-    /**
-     * A pair used as a `rate` cannot have cross rates of its own.
-     **/
-    RateHasCrossRates: GenericPalletError;
-
-    /**
-     * More reports than signers in one block.
-     **/
-    TooManyReports: GenericPalletError;
-
-    /**
-     * Reports were already processed in this block.
-     **/
-    AlreadyProcessed: GenericPalletError;
 
     /**
      * Generic pallet error
@@ -3101,6 +3061,12 @@ export interface ChainErrors extends GenericChainErrors {
      * `chill_inactive` is disabled, as [`ChillInactiveThreshold`] is not set.
      **/
     ChillInactiveDisabled: GenericPalletError;
+
+    /**
+     * Unapplied slashes in the active era are blocking this operation.
+     * See `Call::apply_slash` to apply them.
+     **/
+    UnappliedSlashesInActiveEra: GenericPalletError;
 
     /**
      * Generic pallet error
@@ -3597,6 +3563,11 @@ export interface ChainErrors extends GenericChainErrors {
      * The class ID supplied is invalid.
      **/
     BadClass: GenericPalletError;
+
+    /**
+     * A balance of zero cannot be delegated.
+     **/
+    ZeroBalance: GenericPalletError;
 
     /**
      * Generic pallet error

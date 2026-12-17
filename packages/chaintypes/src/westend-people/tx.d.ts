@@ -27,6 +27,7 @@ import type {
   StagingXcmExecutorAssetTransferTransferType,
   XcmVersionedAssetId,
   CumulusPrimitivesCoreAggregateMessageOrigin,
+  PeopleWestendRuntimeRuntimeCall,
   PeopleWestendRuntimeOriginCaller,
   PalletMultisigTimepoint,
   PeopleWestendRuntimeProxyType,
@@ -1657,9 +1658,14 @@ export interface ChainTx<
      * Claims assets trapped on this pallet because of leftover assets during XCM execution.
      *
      * - `origin`: Anyone can call this extrinsic.
-     * - `assets`: The exact assets that were trapped. Use the version to specify what version
-     * was the latest when they were trapped.
+     * - `assets`: The assets to claim. Use the version to specify what version was the latest
+     * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+     * assets that were trapped.
      * - `beneficiary`: The location/account where the claimed assets will be deposited.
+     *
+     * This also claims traps made before trapped assets were held by the trap account (see
+     * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+     * together with any assets still unclaimed in them.
      *
      * The weight of this call is linear in the number of assets claimed.
      *
@@ -1980,18 +1986,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {number} index
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      **/
     asDerivative: GenericTxCall<
       (
         index: number,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'AsDerivative';
-            params: { index: number; call: PeopleWestendRuntimeRuntimeCallLike };
+            params: { index: number; call: PeopleWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2037,18 +2043,18 @@ export interface ChainTx<
      * - O(1).
      *
      * @param {PeopleWestendRuntimeOriginCaller} asOrigin
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      **/
     dispatchAs: GenericTxCall<
       (
         asOrigin: PeopleWestendRuntimeOriginCaller,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAs';
-            params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCallLike };
+            params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2093,19 +2099,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     withWeight: GenericTxCall<
       (
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'WithWeight';
-            params: { call: PeopleWestendRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: PeopleWestendRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -2137,19 +2143,19 @@ export interface ChainTx<
      * - Some use cases might involve submitting a `batch` type call in either main, fallback
      * or both.
      *
-     * @param {PeopleWestendRuntimeRuntimeCallLike} main
-     * @param {PeopleWestendRuntimeRuntimeCallLike} fallback
+     * @param {PeopleWestendRuntimeRuntimeCall} main
+     * @param {PeopleWestendRuntimeRuntimeCall} fallback
      **/
     ifElse: GenericTxCall<
       (
-        main: PeopleWestendRuntimeRuntimeCallLike,
-        fallback: PeopleWestendRuntimeRuntimeCallLike,
+        main: PeopleWestendRuntimeRuntimeCall,
+        fallback: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'IfElse';
-            params: { main: PeopleWestendRuntimeRuntimeCallLike; fallback: PeopleWestendRuntimeRuntimeCallLike };
+            params: { main: PeopleWestendRuntimeRuntimeCall; fallback: PeopleWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2164,18 +2170,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Root_.
      *
      * @param {PeopleWestendRuntimeOriginCaller} asOrigin
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      **/
     dispatchAsFallible: GenericTxCall<
       (
         asOrigin: PeopleWestendRuntimeOriginCaller,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAsFallible';
-            params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCallLike };
+            params: { asOrigin: PeopleWestendRuntimeOriginCaller; call: PeopleWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2206,18 +2212,18 @@ export interface ChainTx<
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
      * @param {Array<AccountId32Like>} otherSignatories
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      **/
     asMultiThreshold1: GenericTxCall<
       (
         otherSignatories: Array<AccountId32Like>,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Multisig';
           palletCall: {
             name: 'AsMultiThreshold1';
-            params: { otherSignatories: Array<AccountId32Like>; call: PeopleWestendRuntimeRuntimeCallLike };
+            params: { otherSignatories: Array<AccountId32Like>; call: PeopleWestendRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2271,7 +2277,7 @@ export interface ChainTx<
      * @param {number} threshold
      * @param {Array<AccountId32Like>} otherSignatories
      * @param {PalletMultisigTimepoint | undefined} maybeTimepoint
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} maxWeight
      **/
     asMulti: GenericTxCall<
@@ -2279,7 +2285,7 @@ export interface ChainTx<
         threshold: number,
         otherSignatories: Array<AccountId32Like>,
         maybeTimepoint: PalletMultisigTimepoint | undefined,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
         maxWeight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
@@ -2290,7 +2296,7 @@ export interface ChainTx<
               threshold: number;
               otherSignatories: Array<AccountId32Like>;
               maybeTimepoint: PalletMultisigTimepoint | undefined;
-              call: PeopleWestendRuntimeRuntimeCallLike;
+              call: PeopleWestendRuntimeRuntimeCall;
               maxWeight: SpWeightsWeightV2Weight;
             };
           };
@@ -2479,13 +2485,13 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {PeopleWestendRuntimeProxyType | undefined} forceProxyType
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      **/
     proxy: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: PeopleWestendRuntimeProxyType | undefined,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -2494,7 +2500,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: PeopleWestendRuntimeProxyType | undefined;
-              call: PeopleWestendRuntimeRuntimeCallLike;
+              call: PeopleWestendRuntimeRuntimeCall;
             };
           };
         },
@@ -2789,14 +2795,14 @@ export interface ChainTx<
      * @param {MultiAddressLike} delegate
      * @param {MultiAddressLike} real
      * @param {PeopleWestendRuntimeProxyType | undefined} forceProxyType
-     * @param {PeopleWestendRuntimeRuntimeCallLike} call
+     * @param {PeopleWestendRuntimeRuntimeCall} call
      **/
     proxyAnnounced: GenericTxCall<
       (
         delegate: MultiAddressLike,
         real: MultiAddressLike,
         forceProxyType: PeopleWestendRuntimeProxyType | undefined,
-        call: PeopleWestendRuntimeRuntimeCallLike,
+        call: PeopleWestendRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -2806,7 +2812,7 @@ export interface ChainTx<
               delegate: MultiAddressLike;
               real: MultiAddressLike;
               forceProxyType: PeopleWestendRuntimeProxyType | undefined;
-              call: PeopleWestendRuntimeRuntimeCallLike;
+              call: PeopleWestendRuntimeRuntimeCall;
             };
           };
         },

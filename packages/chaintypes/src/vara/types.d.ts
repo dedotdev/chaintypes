@@ -85,8 +85,7 @@ export type VaraRuntimeRuntimeEvent =
   | { pallet: 'Gear'; palletEvent: PalletGearEvent }
   | { pallet: 'StakingRewards'; palletEvent: PalletGearStakingRewardsEvent }
   | { pallet: 'GearVoucher'; palletEvent: PalletGearVoucherEvent }
-  | { pallet: 'GearEthBridge'; palletEvent: PalletGearEthBridgeEvent }
-  | { pallet: 'GrandpaSigner'; palletEvent: PalletGrandpaSignerEvent };
+  | { pallet: 'GearEthBridge'; palletEvent: PalletGearEthBridgeEvent };
 
 /**
  * Event for the System pallet.
@@ -870,8 +869,7 @@ export type VaraRuntimeRuntimeCall =
   | { pallet: 'Gear'; palletCall: PalletGearCall }
   | { pallet: 'StakingRewards'; palletCall: PalletGearStakingRewardsCall }
   | { pallet: 'GearVoucher'; palletCall: PalletGearVoucherCall }
-  | { pallet: 'GearEthBridge'; palletCall: PalletGearEthBridgeCall }
-  | { pallet: 'GrandpaSigner'; palletCall: PalletGrandpaSignerCall };
+  | { pallet: 'GearEthBridge'; palletCall: PalletGearEthBridgeCall };
 
 export type VaraRuntimeRuntimeCallLike =
   | { pallet: 'System'; palletCall: FrameSystemCallLike }
@@ -904,8 +902,7 @@ export type VaraRuntimeRuntimeCallLike =
   | { pallet: 'Gear'; palletCall: PalletGearCallLike }
   | { pallet: 'StakingRewards'; palletCall: PalletGearStakingRewardsCallLike }
   | { pallet: 'GearVoucher'; palletCall: PalletGearVoucherCallLike }
-  | { pallet: 'GearEthBridge'; palletCall: PalletGearEthBridgeCallLike }
-  | { pallet: 'GrandpaSigner'; palletCall: PalletGrandpaSignerCallLike };
+  | { pallet: 'GearEthBridge'; palletCall: PalletGearEthBridgeCallLike };
 
 /**
  * Contains a variant per dispatchable extrinsic that this pallet has.
@@ -7796,32 +7793,6 @@ export type PalletGearEthBridgeCallLike =
    **/
   | { name: 'BindDestination'; params: { chainId: H256; queue: H160 } };
 
-/**
- * Contains a variant per dispatchable extrinsic that this pallet has.
- **/
-export type PalletGrandpaSignerCall =
-  /**
-   * Schedule a signing request for the current GRANDPA set.
-   **/
-  | { name: 'ScheduleRequest'; params: { payload: Bytes; setId?: bigint | undefined; expiresAt?: number | undefined } }
-  /**
-   * Submit a GRANDPA signature for a scheduled request (unsigned).
-   **/
-  | { name: 'SubmitSignature'; params: { requestId: number; authority: FixedBytes<32>; signature: FixedBytes<64> } };
-
-export type PalletGrandpaSignerCallLike =
-  /**
-   * Schedule a signing request for the current GRANDPA set.
-   **/
-  | {
-      name: 'ScheduleRequest';
-      params: { payload: BytesLike; setId?: bigint | undefined; expiresAt?: number | undefined };
-    }
-  /**
-   * Submit a GRANDPA signature for a scheduled request (unsigned).
-   **/
-  | { name: 'SubmitSignature'; params: { requestId: number; authority: FixedBytes<32>; signature: FixedBytes<64> } };
-
 export type SpRuntimeBlakeTwo256 = {};
 
 export type PalletConvictionVotingTally = { ayes: bigint; nays: bigint; support: bigint };
@@ -9155,13 +9126,6 @@ export type PalletGearEthBridgeEvent =
     };
 
 export type PalletGearEthBridgePrimitivesEthMessage = { nonce: U256; source: H256; destination: H160; payload: Bytes };
-
-/**
- * The `Event` enum of this pallet
- **/
-export type PalletGrandpaSignerEvent =
-  | { name: 'RequestScheduled'; data: { requestId: number; setId: bigint } }
-  | { name: 'SignatureAdded'; data: { requestId: number; authority: FixedBytes<32>; count: number } };
 
 export type FrameSystemLastRuntimeUpgradeInfo = { specVersion: number; specName: string };
 
@@ -11617,29 +11581,6 @@ export type PalletGearEthBridgeError =
    **/
   | 'BridgeNotReady';
 
-export type PalletGrandpaSignerSigningRequest = {
-  id: number;
-  payload: Bytes;
-  setId: bigint;
-  createdAt: number;
-  expiresAt?: number | undefined;
-};
-
-/**
- * The `Error` enum of this pallet.
- **/
-export type PalletGrandpaSignerError =
-  | 'TooManyRequests'
-  | 'RequestIdExhausted'
-  | 'UnknownRequest'
-  | 'RequestExpired'
-  | 'AuthorityNotInSet'
-  | 'AlreadySigned'
-  | 'BadSignature'
-  | 'UnsupportedSet'
-  | 'PayloadTooLong'
-  | 'MaxSignaturesReached';
-
 export type PalletGearStakingRewardsExtensionStakingBlackList = {};
 
 export type FrameSystemExtensionsCheckNonZeroSender = {};
@@ -11836,5 +11777,4 @@ export type VaraRuntimeRuntimeError =
   | { pallet: 'StakingRewards'; palletError: PalletGearStakingRewardsError }
   | { pallet: 'GearVoucher'; palletError: PalletGearVoucherError }
   | { pallet: 'GearBank'; palletError: PalletGearBankError }
-  | { pallet: 'GearEthBridge'; palletError: PalletGearEthBridgeError }
-  | { pallet: 'GrandpaSigner'; palletError: PalletGrandpaSignerError };
+  | { pallet: 'GearEthBridge'; palletError: PalletGearEthBridgeError };

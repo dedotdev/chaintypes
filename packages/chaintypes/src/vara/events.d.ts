@@ -2505,20 +2505,4 @@ export interface ChainEvents extends GenericChainEvents {
      **/
     [prop: string]: GenericPalletEvent;
   };
-  /**
-   * Pallet `GrandpaSigner`'s events
-   **/
-  grandpaSigner: {
-    RequestScheduled: GenericPalletEvent<'GrandpaSigner', 'RequestScheduled', { requestId: number; setId: bigint }>;
-    SignatureAdded: GenericPalletEvent<
-      'GrandpaSigner',
-      'SignatureAdded',
-      { requestId: number; authority: FixedBytes<32>; count: number }
-    >;
-
-    /**
-     * Generic pallet event
-     **/
-    [prop: string]: GenericPalletEvent;
-  };
 }

@@ -2167,24 +2167,4 @@ export interface ChainErrors extends GenericChainErrors {
      **/
     [error: string]: GenericPalletError;
   };
-  /**
-   * Pallet `GrandpaSigner`'s errors
-   **/
-  grandpaSigner: {
-    TooManyRequests: GenericPalletError;
-    RequestIdExhausted: GenericPalletError;
-    UnknownRequest: GenericPalletError;
-    RequestExpired: GenericPalletError;
-    AuthorityNotInSet: GenericPalletError;
-    AlreadySigned: GenericPalletError;
-    BadSignature: GenericPalletError;
-    UnsupportedSet: GenericPalletError;
-    PayloadTooLong: GenericPalletError;
-    MaxSignaturesReached: GenericPalletError;
-
-    /**
-     * Generic pallet error
-     **/
-    [error: string]: GenericPalletError;
-  };
 }

@@ -114,7 +114,6 @@ import type {
   PalletGearVoucherInternalVoucherId,
   PalletGearBankBankAccount,
   PalletGearEthBridgeInternalQueueInfo,
-  PalletGrandpaSignerSigningRequest,
 } from './types.js';
 
 export interface ChainStorage extends GenericChainStorage {
@@ -2919,45 +2918,6 @@ export interface ChainStorage extends GenericChainStorage {
      * @param {Callback<[H256, H256, H160] | undefined> =} callback
      **/
     destinationBinding: GenericStorageQuery<() => [H256, H256, H160] | undefined>;
-
-    /**
-     * Generic pallet storage query
-     **/
-    [storage: string]: GenericStorageQuery;
-  };
-  /**
-   * Pallet `GrandpaSigner`'s storage queries
-   **/
-  grandpaSigner: {
-    /**
-     *
-     * @param {Callback<number> =} callback
-     **/
-    nextRequestId: GenericStorageQuery<() => number>;
-
-    /**
-     *
-     * @param {number} arg
-     * @param {Callback<PalletGrandpaSignerSigningRequest | undefined> =} callback
-     **/
-    requests: GenericStorageQuery<(arg: number) => PalletGrandpaSignerSigningRequest | undefined, number>;
-
-    /**
-     *
-     * @param {[number, FixedBytes<32>]} arg
-     * @param {Callback<FixedBytes<64> | undefined> =} callback
-     **/
-    signatures: GenericStorageQuery<
-      (arg: [number, FixedBytes<32>]) => FixedBytes<64> | undefined,
-      [number, FixedBytes<32>]
-    >;
-
-    /**
-     *
-     * @param {number} arg
-     * @param {Callback<number> =} callback
-     **/
-    signatureCount: GenericStorageQuery<(arg: number) => number, number>;
 
     /**
      * Generic pallet storage query

@@ -50,7 +50,7 @@ interface ChainKnownTypes extends GenericChainKnownTypes {
 
 /**
  * @name: VaraApi
- * @specVersion: 20200
+ * @specVersion: 20201
  **/
 export interface VaraApi extends GenericSubstrateApi {
   rpc: ChainJsonRpcApis;

@@ -3270,6 +3270,12 @@ export interface ChainErrors extends GenericChainErrors {
     ChillInactiveDisabled: GenericPalletError;
 
     /**
+     * Unapplied slashes in the active era are blocking this operation.
+     * See `Call::apply_slash` to apply them.
+     **/
+    UnappliedSlashesInActiveEra: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;
@@ -3403,6 +3409,11 @@ export interface ChainErrors extends GenericChainErrors {
      * The class ID supplied is invalid.
      **/
     BadClass: GenericPalletError;
+
+    /**
+     * A balance of zero cannot be delegated.
+     **/
+    ZeroBalance: GenericPalletError;
 
     /**
      * Generic pallet error

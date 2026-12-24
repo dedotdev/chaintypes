@@ -588,6 +588,11 @@ export interface ChainErrors extends GenericChainErrors {
     BadClass: GenericPalletError;
 
     /**
+     * A balance of zero cannot be delegated.
+     **/
+    ZeroBalance: GenericPalletError;
+
+    /**
      * Generic pallet error
      **/
     [error: string]: GenericPalletError;

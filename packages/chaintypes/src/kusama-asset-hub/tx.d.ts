@@ -32,6 +32,7 @@ import type {
   CumulusPalletParachainSystemParachainInherentInboundMessagesData,
   PalletMigrationsMigrationCursor,
   PalletMigrationsHistoricCleanupSelector,
+  AssetHubKusamaRuntimeRuntimeCall,
   AssetHubKusamaRuntimeRuntimeParameters,
   PalletBalancesAdjustmentDirection,
   PalletVestingVestingInfo,
@@ -705,14 +706,14 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     schedule: GenericTxCall<
       (
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -722,7 +723,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -762,7 +763,7 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     scheduleNamed: GenericTxCall<
       (
@@ -770,7 +771,7 @@ export interface ChainTx<
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -781,7 +782,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -813,14 +814,14 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     scheduleAfter: GenericTxCall<
       (
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -830,7 +831,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -845,7 +846,7 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     scheduleNamedAfter: GenericTxCall<
       (
@@ -853,7 +854,7 @@ export interface ChainTx<
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -864,7 +865,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -2578,9 +2579,14 @@ export interface ChainTx<
      * Claims assets trapped on this pallet because of leftover assets during XCM execution.
      *
      * - `origin`: Anyone can call this extrinsic.
-     * - `assets`: The exact assets that were trapped. Use the version to specify what version
-     * was the latest when they were trapped.
+     * - `assets`: The assets to claim. Use the version to specify what version was the latest
+     * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+     * assets that were trapped.
      * - `beneficiary`: The location/account where the claimed assets will be deposited.
+     *
+     * This also claims traps made before trapped assets were held by the trap account (see
+     * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+     * together with any assets still unclaimed in them.
      *
      * The weight of this call is linear in the number of assets claimed.
      *
@@ -2901,11 +2907,6 @@ export interface ChainTx<
      * and the error of the failed call. If all were successful, then the `BatchCompleted`
      * event is deposited.
      *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
-     *
      * @param {Array<AssetHubKusamaRuntimeRuntimeCallLike>} calls
      **/
     batch: GenericTxCall<
@@ -2937,18 +2938,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {number} index
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     asDerivative: GenericTxCall<
       (
         index: number,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'AsDerivative';
-            params: { index: number; call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { index: number; call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -2969,11 +2970,6 @@ export interface ChainTx<
      *
      * ## Complexity
      * - O(C) where C is the number of calls to be batched.
-     *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
      *
      * @param {Array<AssetHubKusamaRuntimeRuntimeCallLike>} calls
      **/
@@ -2999,18 +2995,18 @@ export interface ChainTx<
      * - O(1).
      *
      * @param {AssetHubKusamaRuntimeOriginCaller} asOrigin
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     dispatchAs: GenericTxCall<
       (
         asOrigin: AssetHubKusamaRuntimeOriginCaller,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAs';
-            params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3031,11 +3027,6 @@ export interface ChainTx<
      *
      * ## Complexity
      * - O(C) where C is the number of calls to be batched.
-     *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
      *
      * @param {Array<AssetHubKusamaRuntimeRuntimeCallLike>} calls
      **/
@@ -3060,23 +3051,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
-     * The call is always of the `Operational` class. Its weight is the given `weight`, so
-     * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
-     * large inner call would be work that the given `weight` does not pay for.
-     *
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     withWeight: GenericTxCall<
       (
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'WithWeight';
-            params: { call: AssetHubKusamaRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: AssetHubKusamaRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -3108,24 +3095,19 @@ export interface ChainTx<
      * - Some use cases might involve submitting a `batch` type call in either main, fallback
      * or both.
      *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
-     *
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} main
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} fallback
+     * @param {AssetHubKusamaRuntimeRuntimeCall} main
+     * @param {AssetHubKusamaRuntimeRuntimeCall} fallback
      **/
     ifElse: GenericTxCall<
       (
-        main: AssetHubKusamaRuntimeRuntimeCallLike,
-        fallback: AssetHubKusamaRuntimeRuntimeCallLike,
+        main: AssetHubKusamaRuntimeRuntimeCall,
+        fallback: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'IfElse';
-            params: { main: AssetHubKusamaRuntimeRuntimeCallLike; fallback: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { main: AssetHubKusamaRuntimeRuntimeCall; fallback: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3140,18 +3122,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Root_.
      *
      * @param {AssetHubKusamaRuntimeOriginCaller} asOrigin
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     dispatchAsFallible: GenericTxCall<
       (
         asOrigin: AssetHubKusamaRuntimeOriginCaller,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAsFallible';
-            params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3178,26 +3160,22 @@ export interface ChainTx<
      *
      * Result is equivalent to the dispatched result.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
      * ## Complexity
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
      * @param {Array<AccountId32Like>} otherSignatories
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     asMultiThreshold1: GenericTxCall<
       (
         otherSignatories: Array<AccountId32Like>,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Multisig';
           palletCall: {
             name: 'AsMultiThreshold1';
-            params: { otherSignatories: Array<AccountId32Like>; call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { otherSignatories: Array<AccountId32Like>; call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3234,10 +3212,6 @@ export interface ChainTx<
      * on success, result is `Ok` and the result from the interior call, if it was executed,
      * may be found in the deposited `MultisigExecuted` event.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
      * ## Complexity
      * - `O(S + Z + Call)`.
      * - Up to one balance-reserve or unreserve operation.
@@ -3255,7 +3229,7 @@ export interface ChainTx<
      * @param {number} threshold
      * @param {Array<AccountId32Like>} otherSignatories
      * @param {PalletMultisigTimepoint | undefined} maybeTimepoint
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} maxWeight
      **/
     asMulti: GenericTxCall<
@@ -3263,7 +3237,7 @@ export interface ChainTx<
         threshold: number,
         otherSignatories: Array<AccountId32Like>,
         maybeTimepoint: PalletMultisigTimepoint | undefined,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
         maxWeight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
@@ -3274,7 +3248,7 @@ export interface ChainTx<
               threshold: number;
               otherSignatories: Array<AccountId32Like>;
               maybeTimepoint: PalletMultisigTimepoint | undefined;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
               maxWeight: SpWeightsWeightV2Weight;
             };
           };
@@ -3463,13 +3437,13 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {AssetHubKusamaRuntimeProxyType | undefined} forceProxyType
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     proxy: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: AssetHubKusamaRuntimeProxyType | undefined,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -3478,7 +3452,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: AssetHubKusamaRuntimeProxyType | undefined;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -3770,27 +3744,17 @@ export interface ChainTx<
      * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
      * - `call`: The call to be made by the `real` account.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
-     * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-     * levels of calls that weigh their inner call (see
-     * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-     * without being weighed. If it then reports no actual weight, none is reported here
-     * either, and the weight charged before dispatch stands.
-     *
      * @param {MultiAddressLike} delegate
      * @param {MultiAddressLike} real
      * @param {AssetHubKusamaRuntimeProxyType | undefined} forceProxyType
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     proxyAnnounced: GenericTxCall<
       (
         delegate: MultiAddressLike,
         real: MultiAddressLike,
         forceProxyType: AssetHubKusamaRuntimeProxyType | undefined,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -3800,7 +3764,7 @@ export interface ChainTx<
               delegate: MultiAddressLike;
               real: MultiAddressLike;
               forceProxyType: AssetHubKusamaRuntimeProxyType | undefined;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -3854,14 +3818,14 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {AssetHubKusamaRuntimeProxyType | undefined} forceProxyType
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      * @param {PalletRemoteProxyRemoteProxyProof} proof
      **/
     remoteProxy: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: AssetHubKusamaRuntimeProxyType | undefined,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
         proof: PalletRemoteProxyRemoteProxyProof,
       ) => ChainSubmittableExtrinsic<
         {
@@ -3871,7 +3835,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: AssetHubKusamaRuntimeProxyType | undefined;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
               proof: PalletRemoteProxyRemoteProxyProof;
             };
           };
@@ -3942,13 +3906,13 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {AssetHubKusamaRuntimeProxyType | undefined} forceProxyType
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     remoteProxyWithRegisteredProof: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: AssetHubKusamaRuntimeProxyType | undefined,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'RemoteProxyRelayChain';
@@ -3957,7 +3921,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: AssetHubKusamaRuntimeProxyType | undefined;
-              call: AssetHubKusamaRuntimeRuntimeCallLike;
+              call: AssetHubKusamaRuntimeRuntimeCall;
             };
           };
         },
@@ -10679,29 +10643,19 @@ export interface ChainTx<
      * could mess with the recovery configuration and possibly cancel or slash attempts from
      * higher-priority friend groups.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
-     * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-     * levels of calls that weigh their inner call (see
-     * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-     * without being weighed. If it then reports no actual weight, none is reported here
-     * either, and the weight charged before dispatch stands.
-     *
      * @param {MultiAddressLike} recovered
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     controlInheritedAccount: GenericTxCall<
       (
         recovered: MultiAddressLike,
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Recovery';
           palletCall: {
             name: 'ControlInheritedAccount';
-            params: { recovered: MultiAddressLike; call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { recovered: MultiAddressLike; call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -11663,6 +11617,9 @@ export interface ChainTx<
      * also bumps the nonce after contract instantiation, since it may be invoked multiple
      * times within a batch call transaction.
      *
+     * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+     * the instantiation succeeds.
+     *
      * @param {U256} value
      * @param {SpWeightsWeightV2Weight} weightLimit
      * @param {U256} ethGasLimit
@@ -11722,6 +11679,9 @@ export interface ChainTx<
      * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
      * * `authorization_list`: EIP-7702 authorization tuples to process before execution
      *
+     * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+     * the call succeeds.
+     *
      * @param {H160} dest
      * @param {U256} value
      * @param {SpWeightsWeightV2Weight} weightLimit
@@ -11777,19 +11737,22 @@ export interface ChainTx<
      * * `call`: The Substrate runtime call to execute.
      * * `transaction_encoded`: The RLP encoding of the Ethereum transaction,
      *
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+     * `call` succeeds.
+     *
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      * @param {BytesLike} transactionEncoded
      **/
     ethSubstrateCall: GenericTxCall<
       (
-        call: AssetHubKusamaRuntimeRuntimeCallLike,
+        call: AssetHubKusamaRuntimeRuntimeCall,
         transactionEncoded: BytesLike,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Revive';
           palletCall: {
             name: 'EthSubstrateCall';
-            params: { call: AssetHubKusamaRuntimeRuntimeCallLike; transactionEncoded: BytesLike };
+            params: { call: AssetHubKusamaRuntimeRuntimeCall; transactionEncoded: BytesLike };
           };
         },
         ChainKnownTypes
@@ -11952,15 +11915,15 @@ export interface ChainTx<
      * is the `AccountId20` with the last 12 bytes set to `0xEE`. This is essentially a
      * recovery function in case an `AccountId20` was used without creating a mapping first.
      *
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     dispatchAsFallbackAccount: GenericTxCall<
-      (call: AssetHubKusamaRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: AssetHubKusamaRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Revive';
           palletCall: {
             name: 'DispatchAsFallbackAccount';
-            params: { call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -14615,7 +14578,7 @@ export interface ChainTx<
      * - `conviction`: The conviction that will be attached to the delegated votes. When the
      * account is undelegated, the funds will be locked for the corresponding period.
      * - `balance`: The amount of the account's balance to be used in delegating. This must not
-     * be more than the account's current balance.
+     * be zero and must not be more than the account's current balance.
      *
      * Emits `Delegated`.
      *
@@ -15134,21 +15097,16 @@ export interface ChainTx<
     >;
 
     /**
-     * Dispatch a whitelisted `call` given in full.
      *
-     * The weight charged before dispatch assumes the longest call a block can hold, so
-     * computing it never encodes `call`. The weight actually used is reported with the real
-     * length of `call`, so the difference is refunded.
-     *
-     * @param {AssetHubKusamaRuntimeRuntimeCallLike} call
+     * @param {AssetHubKusamaRuntimeRuntimeCall} call
      **/
     dispatchWhitelistedCallWithPreimage: GenericTxCall<
-      (call: AssetHubKusamaRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: AssetHubKusamaRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Whitelist';
           palletCall: {
             name: 'DispatchWhitelistedCallWithPreimage';
-            params: { call: AssetHubKusamaRuntimeRuntimeCallLike };
+            params: { call: AssetHubKusamaRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -16565,6 +16523,26 @@ export interface ChainTx<
               oldAccount: AccountId32Like;
               newAccount: AccountId32Like;
             };
+          };
+        },
+        ChainKnownTypes
+      >
+    >;
+
+    /**
+     * Remove empty `Balances::Holds` entries. Free if every account in `who` had one.
+     *
+     * The size of `who` is limited only by the call's weight.
+     *
+     * @param {Array<AccountId32Like>} who
+     **/
+    removeEmptyHolds: GenericTxCall<
+      (who: Array<AccountId32Like>) => ChainSubmittableExtrinsic<
+        {
+          pallet: 'AhOps';
+          palletCall: {
+            name: 'RemoveEmptyHolds';
+            params: { who: Array<AccountId32Like> };
           };
         },
         ChainKnownTypes

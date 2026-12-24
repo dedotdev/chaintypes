@@ -30,6 +30,7 @@ import type {
   XcmV5TraitsError,
   StagingXcmV5Response,
   XcmVersionedAssets,
+  StagingXcmV5Asset,
   StagingXcmV5AssetAssets,
   XcmVersionedLocation,
   CumulusPrimitivesCoreAggregateMessageOrigin,
@@ -1016,12 +1017,31 @@ export interface ChainEvents extends GenericChainEvents {
     ResponseTaken: GenericPalletEvent<'PolkadotXcm', 'ResponseTaken', { queryId: bigint }>;
 
     /**
-     * Some assets have been placed in an asset trap.
+     * Some assets have been placed in an asset trap: they are held by the trap account and
+     * claimable by `origin`.
+     *
+     * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+     * claims don't need it.
      **/
     AssetsTrapped: GenericPalletEvent<
       'PolkadotXcm',
       'AssetsTrapped',
       { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets }
+    >;
+
+    /**
+     * The trap account could not receive this `asset`, so it was burned instead of being held
+     * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+     * other assets trapped with it.
+     *
+     * It becomes claimable once the trap account is funded with the asset, by the asset's
+     * issuer or through governance. Use this event as evidence. `hash` is the hash of
+     * `origin` and `asset` alone, for events only.
+     **/
+    AssetsTrapFailed: GenericPalletEvent<
+      'PolkadotXcm',
+      'AssetsTrapFailed',
+      { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError }
     >;
 
     /**
@@ -1135,7 +1155,8 @@ export interface ChainEvents extends GenericChainEvents {
     >;
 
     /**
-     * Some assets have been claimed from an asset trap
+     * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+     * `assets`, for events only.
      **/
     AssetsClaimed: GenericPalletEvent<
       'PolkadotXcm',
@@ -2032,7 +2053,7 @@ export interface ChainEvents extends GenericChainEvents {
     ItemTransferUnlocked: GenericPalletEvent<'Nfts', 'ItemTransferUnlocked', { collection: number; item: number }>;
 
     /**
-     * `item` metadata or attributes were locked.
+     * `item` metadata or attributes were locked. The flags tell what was newly locked.
      **/
     ItemPropertiesLocked: GenericPalletEvent<
       'Nfts',
@@ -4826,6 +4847,11 @@ export interface ChainEvents extends GenericChainEvents {
      * Failed to re-bond some migrated funds.
      **/
     FailedToBond: GenericPalletEvent<'AhOps', 'FailedToBond', { account: AccountId32; amount: bigint }>;
+
+    /**
+     * Empty `Balances::Holds` entries were removed.
+     **/
+    EmptyHoldsRemoved: GenericPalletEvent<'AhOps', 'EmptyHoldsRemoved', { removed: number }>;
 
     /**
      * Generic pallet event

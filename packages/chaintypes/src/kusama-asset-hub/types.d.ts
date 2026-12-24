@@ -715,7 +715,7 @@ export type PalletSchedulerCallLike =
         when: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     }
   /**
@@ -735,7 +735,7 @@ export type PalletSchedulerCallLike =
         when: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     }
   /**
@@ -751,7 +751,7 @@ export type PalletSchedulerCallLike =
         after: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     }
   /**
@@ -764,7 +764,7 @@ export type PalletSchedulerCallLike =
         after: number;
         maybePeriodic?: [number, number] | undefined;
         priority: number;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     }
   /**
@@ -2153,9 +2153,14 @@ export type PalletXcmCall =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -2491,9 +2496,14 @@ export type PalletXcmCallLike =
    * Claims assets trapped on this pallet because of leftover assets during XCM execution.
    *
    * - `origin`: Anyone can call this extrinsic.
-   * - `assets`: The exact assets that were trapped. Use the version to specify what version
-   * was the latest when they were trapped.
+   * - `assets`: The assets to claim. Use the version to specify what version was the latest
+   * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+   * assets that were trapped.
    * - `beneficiary`: The location/account where the claimed assets will be deposited.
+   *
+   * This also claims traps made before trapped assets were held by the trap account (see
+   * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+   * together with any assets still unclaimed in them.
    *
    * The weight of this call is linear in the number of assets claimed.
    **/
@@ -3439,11 +3449,6 @@ export type PalletUtilityCall =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCall> } }
   /**
@@ -3476,11 +3481,6 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCall> } }
   /**
@@ -3509,11 +3509,6 @@ export type PalletUtilityCall =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCall> } }
   /**
@@ -3523,10 +3518,6 @@ export type PalletUtilityCall =
    * Root origin to specify the weight of the call.
    *
    * The dispatch origin for this call must be _Root_.
-   *
-   * The call is always of the `Operational` class. Its weight is the given `weight`, so
-   * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
-   * large inner call would be work that the given `weight` does not pay for.
    **/
   | { name: 'WithWeight'; params: { call: AssetHubKusamaRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
@@ -3553,11 +3544,6 @@ export type PalletUtilityCall =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'IfElse'; params: { main: AssetHubKusamaRuntimeRuntimeCall; fallback: AssetHubKusamaRuntimeRuntimeCall } }
   /**
@@ -3592,11 +3578,6 @@ export type PalletUtilityCallLike =
    * `BatchInterrupted` event is deposited, along with the number of successful calls made
    * and the error of the failed call. If all were successful, then the `BatchCompleted`
    * event is deposited.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'Batch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCallLike> } }
   /**
@@ -3614,7 +3595,7 @@ export type PalletUtilityCallLike =
    *
    * The dispatch origin for this call must be _Signed_.
    **/
-  | { name: 'AsDerivative'; params: { index: number; call: AssetHubKusamaRuntimeRuntimeCallLike } }
+  | { name: 'AsDerivative'; params: { index: number; call: AssetHubKusamaRuntimeRuntimeCall } }
   /**
    * Send a batch of dispatch calls and atomically execute them.
    * The whole transaction will rollback and fail if any of the calls failed.
@@ -3629,11 +3610,6 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'BatchAll'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCallLike> } }
   /**
@@ -3646,7 +3622,7 @@ export type PalletUtilityCallLike =
    **/
   | {
       name: 'DispatchAs';
-      params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCallLike };
+      params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCall };
     }
   /**
    * Send a batch of dispatch calls.
@@ -3662,11 +3638,6 @@ export type PalletUtilityCallLike =
    *
    * ## Complexity
    * - O(C) where C is the number of calls to be batched.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
   | { name: 'ForceBatch'; params: { calls: Array<AssetHubKusamaRuntimeRuntimeCallLike> } }
   /**
@@ -3676,12 +3647,8 @@ export type PalletUtilityCallLike =
    * Root origin to specify the weight of the call.
    *
    * The dispatch origin for this call must be _Root_.
-   *
-   * The call is always of the `Operational` class. Its weight is the given `weight`, so
-   * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
-   * large inner call would be work that the given `weight` does not pay for.
    **/
-  | { name: 'WithWeight'; params: { call: AssetHubKusamaRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight } }
+  | { name: 'WithWeight'; params: { call: AssetHubKusamaRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight } }
   /**
    * Dispatch a fallback call in the event the main call fails to execute.
    * May be called from any origin except `None`.
@@ -3706,16 +3673,8 @@ export type PalletUtilityCallLike =
    * ## Use Case
    * - Some use cases might involve submitting a `batch` type call in either main, fallback
    * or both.
-   *
-   * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-   * calls that weigh their inner calls while dispatching them (see
-   * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-   * without being weighed, and no weight is refunded unless all of them report theirs.
    **/
-  | {
-      name: 'IfElse';
-      params: { main: AssetHubKusamaRuntimeRuntimeCallLike; fallback: AssetHubKusamaRuntimeRuntimeCallLike };
-    }
+  | { name: 'IfElse'; params: { main: AssetHubKusamaRuntimeRuntimeCall; fallback: AssetHubKusamaRuntimeRuntimeCall } }
   /**
    * Dispatches a function call with a provided origin.
    *
@@ -3725,7 +3684,7 @@ export type PalletUtilityCallLike =
    **/
   | {
       name: 'DispatchAsFallible';
-      params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCallLike };
+      params: { asOrigin: AssetHubKusamaRuntimeOriginCaller; call: AssetHubKusamaRuntimeRuntimeCall };
     };
 
 export type AssetHubKusamaRuntimeOriginCaller =
@@ -3798,10 +3757,6 @@ export type PalletMultisigCall =
    *
    * Result is equivalent to the dispatched result.
    *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
@@ -3838,10 +3793,6 @@ export type PalletMultisigCall =
    * Result is equivalent to the dispatched result if `threshold` is exactly `1`. Otherwise
    * on success, result is `Ok` and the result from the interior call, if it was executed,
    * may be found in the deposited `MultisigExecuted` event.
-   *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
    *
    * ## Complexity
    * - `O(S + Z + Call)`.
@@ -3981,16 +3932,12 @@ export type PalletMultisigCallLike =
    *
    * Result is equivalent to the dispatched result.
    *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
    * ## Complexity
    * O(Z + C) where Z is the length of the call and C its execution weight.
    **/
   | {
       name: 'AsMultiThreshold1';
-      params: { otherSignatories: Array<AccountId32Like>; call: AssetHubKusamaRuntimeRuntimeCallLike };
+      params: { otherSignatories: Array<AccountId32Like>; call: AssetHubKusamaRuntimeRuntimeCall };
     }
   /**
    * Register approval for a dispatch to be made from a deterministic composite account if
@@ -4022,10 +3969,6 @@ export type PalletMultisigCallLike =
    * on success, result is `Ok` and the result from the interior call, if it was executed,
    * may be found in the deposited `MultisigExecuted` event.
    *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
    * ## Complexity
    * - `O(S + Z + Call)`.
    * - Up to one balance-reserve or unreserve operation.
@@ -4046,7 +3989,7 @@ export type PalletMultisigCallLike =
         threshold: number;
         otherSignatories: Array<AccountId32Like>;
         maybeTimepoint?: PalletMultisigTimepoint | undefined;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
         maxWeight: SpWeightsWeightV2Weight;
       };
     }
@@ -4316,16 +4259,6 @@ export type PalletProxyCall =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
-   *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
-   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-   * levels of calls that weigh their inner call (see
-   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-   * without being weighed. If it then reports no actual weight, none is reported here
-   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -4365,7 +4298,7 @@ export type PalletProxyCallLike =
       params: {
         real: MultiAddressLike;
         forceProxyType?: AssetHubKusamaRuntimeProxyType | undefined;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     }
   /**
@@ -4510,16 +4443,6 @@ export type PalletProxyCallLike =
    * - `real`: The account that the proxy will make a call on behalf of.
    * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
    * - `call`: The call to be made by the `real` account.
-   *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
-   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-   * levels of calls that weigh their inner call (see
-   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-   * without being weighed. If it then reports no actual weight, none is reported here
-   * either, and the weight charged before dispatch stands.
    **/
   | {
       name: 'ProxyAnnounced';
@@ -4527,7 +4450,7 @@ export type PalletProxyCallLike =
         delegate: MultiAddressLike;
         real: MultiAddressLike;
         forceProxyType?: AssetHubKusamaRuntimeProxyType | undefined;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     }
   /**
@@ -4657,7 +4580,7 @@ export type PalletRemoteProxyCallLike =
       params: {
         real: MultiAddressLike;
         forceProxyType?: AssetHubKusamaRuntimeProxyType | undefined;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
         proof: PalletRemoteProxyRemoteProxyProof;
       };
     }
@@ -4712,7 +4635,7 @@ export type PalletRemoteProxyCallLike =
       params: {
         real: MultiAddressLike;
         forceProxyType?: AssetHubKusamaRuntimeProxyType | undefined;
-        call: AssetHubKusamaRuntimeRuntimeCallLike;
+        call: AssetHubKusamaRuntimeRuntimeCall;
       };
     };
 
@@ -11344,16 +11267,6 @@ export type PalletRecoveryCall =
    * The controller is not allowed to dispatch calls of the recovery pallet. Otherwise they
    * could mess with the recovery configuration and possibly cancel or slash attempts from
    * higher-priority friend groups.
-   *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
-   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-   * levels of calls that weigh their inner call (see
-   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-   * without being weighed. If it then reports no actual weight, none is reported here
-   * either, and the weight charged before dispatch stands.
    **/
   | { name: 'ControlInheritedAccount'; params: { recovered: MultiAddress; call: AssetHubKusamaRuntimeRuntimeCall } }
   /**
@@ -11420,21 +11333,8 @@ export type PalletRecoveryCallLike =
    * The controller is not allowed to dispatch calls of the recovery pallet. Otherwise they
    * could mess with the recovery configuration and possibly cancel or slash attempts from
    * higher-priority friend groups.
-   *
-   * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-   * so computing it never encodes `call`. The weight actually used is reported with the
-   * real length of `call`, so the difference is refunded.
-   *
-   * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-   * levels of calls that weigh their inner call (see
-   * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-   * without being weighed. If it then reports no actual weight, none is reported here
-   * either, and the weight charged before dispatch stands.
    **/
-  | {
-      name: 'ControlInheritedAccount';
-      params: { recovered: MultiAddressLike; call: AssetHubKusamaRuntimeRuntimeCallLike };
-    }
+  | { name: 'ControlInheritedAccount'; params: { recovered: MultiAddressLike; call: AssetHubKusamaRuntimeRuntimeCall } }
   /**
    * Revoke the inheritor of the calling (lost) account.
    *
@@ -12107,6 +12007,9 @@ export type PalletReviveCall =
    * via the `CheckNonce` transaction extension. In contrast, [`Self::instantiate_with_code`]
    * also bumps the nonce after contract instantiation, since it may be invoked multiple
    * times within a batch call transaction.
+   *
+   * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+   * the instantiation succeeds.
    **/
   | {
       name: 'EthInstantiateWithCode';
@@ -12139,6 +12042,9 @@ export type PalletReviveCall =
    * * `effective_gas_price`: the price of a unit of gas
    * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
    * * `authorization_list`: EIP-7702 authorization tuples to process before execution
+   *
+   * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+   * the call succeeds.
    **/
   | {
       name: 'EthCall';
@@ -12165,6 +12071,9 @@ export type PalletReviveCall =
    * * `origin`: Must be an [`Origin::EthTransaction`] origin.
    * * `call`: The Substrate runtime call to execute.
    * * `transaction_encoded`: The RLP encoding of the Ethereum transaction,
+   *
+   * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+   * `call` succeeds.
    **/
   | { name: 'EthSubstrateCall'; params: { call: AssetHubKusamaRuntimeRuntimeCall; transactionEncoded: Bytes } }
   /**
@@ -12361,6 +12270,9 @@ export type PalletReviveCallLike =
    * via the `CheckNonce` transaction extension. In contrast, [`Self::instantiate_with_code`]
    * also bumps the nonce after contract instantiation, since it may be invoked multiple
    * times within a batch call transaction.
+   *
+   * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+   * the instantiation succeeds.
    **/
   | {
       name: 'EthInstantiateWithCode';
@@ -12393,6 +12305,9 @@ export type PalletReviveCallLike =
    * * `effective_gas_price`: the price of a unit of gas
    * * `encoded_len`: the byte code size of the `eth_transact` extrinsic
    * * `authorization_list`: EIP-7702 authorization tuples to process before execution
+   *
+   * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+   * the call succeeds.
    **/
   | {
       name: 'EthCall';
@@ -12419,8 +12334,11 @@ export type PalletReviveCallLike =
    * * `origin`: Must be an [`Origin::EthTransaction`] origin.
    * * `call`: The Substrate runtime call to execute.
    * * `transaction_encoded`: The RLP encoding of the Ethereum transaction,
+   *
+   * The weight includes depositing [`Event::EthExtrinsicRevert`], which is refunded when
+   * `call` succeeds.
    **/
-  | { name: 'EthSubstrateCall'; params: { call: AssetHubKusamaRuntimeRuntimeCallLike; transactionEncoded: BytesLike } }
+  | { name: 'EthSubstrateCall'; params: { call: AssetHubKusamaRuntimeRuntimeCall; transactionEncoded: BytesLike } }
   /**
    * Upload new `code` without instantiating a contract from it.
    *
@@ -12489,7 +12407,7 @@ export type PalletReviveCallLike =
    * is the `AccountId20` with the last 12 bytes set to `0xEE`. This is essentially a
    * recovery function in case an `AccountId20` was used without creating a mapping first.
    **/
-  | { name: 'DispatchAsFallbackAccount'; params: { call: AssetHubKusamaRuntimeRuntimeCallLike } };
+  | { name: 'DispatchAsFallbackAccount'; params: { call: AssetHubKusamaRuntimeRuntimeCall } };
 
 export type PalletReviveEvmApiTransactionAuthorizationListEntry = {
   chainId: U256;
@@ -15146,7 +15064,7 @@ export type PalletConvictionVotingCall =
    * - `conviction`: The conviction that will be attached to the delegated votes. When the
    * account is undelegated, the funds will be locked for the corresponding period.
    * - `balance`: The amount of the account's balance to be used in delegating. This must not
-   * be more than the account's current balance.
+   * be zero and must not be more than the account's current balance.
    *
    * Emits `Delegated`.
    *
@@ -15269,7 +15187,7 @@ export type PalletConvictionVotingCallLike =
    * - `conviction`: The conviction that will be attached to the delegated votes. When the
    * account is undelegated, the funds will be locked for the corresponding period.
    * - `balance`: The amount of the account's balance to be used in delegating. This must not
-   * be more than the account's current balance.
+   * be zero and must not be more than the account's current balance.
    *
    * Emits `Delegated`.
    *
@@ -15623,13 +15541,6 @@ export type PalletWhitelistCall =
       name: 'DispatchWhitelistedCall';
       params: { callHash: H256; callEncodedLen: number; callWeightWitness: SpWeightsWeightV2Weight };
     }
-  /**
-   * Dispatch a whitelisted `call` given in full.
-   *
-   * The weight charged before dispatch assumes the longest call a block can hold, so
-   * computing it never encodes `call`. The weight actually used is reported with the real
-   * length of `call`, so the difference is refunded.
-   **/
   | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubKusamaRuntimeRuntimeCall } }
   | { name: 'RemoveDeferredDispatch'; params: { callHash: H256 } };
 
@@ -15646,14 +15557,7 @@ export type PalletWhitelistCallLike =
       name: 'DispatchWhitelistedCall';
       params: { callHash: H256; callEncodedLen: number; callWeightWitness: SpWeightsWeightV2Weight };
     }
-  /**
-   * Dispatch a whitelisted `call` given in full.
-   *
-   * The weight charged before dispatch assumes the longest call a block can hold, so
-   * computing it never encodes `call`. The weight actually used is reported with the real
-   * length of `call`, so the difference is refunded.
-   **/
-  | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubKusamaRuntimeRuntimeCallLike } }
+  | { name: 'DispatchWhitelistedCallWithPreimage'; params: { call: AssetHubKusamaRuntimeRuntimeCall } }
   | { name: 'RemoveDeferredDispatch'; params: { callHash: H256 } };
 
 /**
@@ -17025,7 +16929,13 @@ export type PalletAhOpsCall =
   | {
       name: 'TranslateParaSovereignChildToSiblingDerived';
       params: { paraId: number; derivationPath: Array<number>; oldAccount: AccountId32; newAccount: AccountId32 };
-    };
+    }
+  /**
+   * Remove empty `Balances::Holds` entries. Free if every account in `who` had one.
+   *
+   * The size of `who` is limited only by the call's weight.
+   **/
+  | { name: 'RemoveEmptyHolds'; params: { who: Array<AccountId32> } };
 
 export type PalletAhOpsCallLike =
   /**
@@ -17109,7 +17019,13 @@ export type PalletAhOpsCallLike =
         oldAccount: AccountId32Like;
         newAccount: AccountId32Like;
       };
-    };
+    }
+  /**
+   * Remove empty `Balances::Holds` entries. Free if every account in `who` had one.
+   *
+   * The size of `who` is limited only by the call's weight.
+   **/
+  | { name: 'RemoveEmptyHolds'; params: { who: Array<AccountId32Like> } };
 
 export type FrameSystemExtensionsAuthorizeCall = {};
 
@@ -18023,9 +17939,26 @@ export type PalletXcmEvent =
    **/
   | { name: 'ResponseTaken'; data: { queryId: bigint } }
   /**
-   * Some assets have been placed in an asset trap.
+   * Some assets have been placed in an asset trap: they are held by the trap account and
+   * claimable by `origin`.
+   *
+   * `hash` is the hash of `origin` and `assets`. It identifies the trap in events only;
+   * claims don't need it.
    **/
   | { name: 'AssetsTrapped'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
+  /**
+   * The trap account could not receive this `asset`, so it was burned instead of being held
+   * in it. It is still recorded as trapped for `origin`, and doesn't block claiming the
+   * other assets trapped with it.
+   *
+   * It becomes claimable once the trap account is funded with the asset, by the asset's
+   * issuer or through governance. Use this event as evidence. `hash` is the hash of
+   * `origin` and `asset` alone, for events only.
+   **/
+  | {
+      name: 'AssetsTrapFailed';
+      data: { hash: H256; origin: StagingXcmV5Location; asset: StagingXcmV5Asset; error: XcmV5TraitsError };
+    }
   /**
    * An XCM version change notification message has been attempted to be sent.
    *
@@ -18107,7 +18040,8 @@ export type PalletXcmEvent =
    **/
   | { name: 'FeesPaid'; data: { paying: StagingXcmV5Location; fees: StagingXcmV5AssetAssets } }
   /**
-   * Some assets have been claimed from an asset trap
+   * Some assets have been claimed from an asset trap. `hash` is the hash of `origin` and
+   * `assets`, for events only.
    **/
   | { name: 'AssetsClaimed'; data: { hash: H256; origin: StagingXcmV5Location; assets: XcmVersionedAssets } }
   /**
@@ -18790,7 +18724,7 @@ export type PalletNftsEvent =
    **/
   | { name: 'ItemTransferUnlocked'; data: { collection: number; item: number } }
   /**
-   * `item` metadata or attributes were locked.
+   * `item` metadata or attributes were locked. The flags tell what was newly locked.
    **/
   | {
       name: 'ItemPropertiesLocked';
@@ -20747,7 +20681,11 @@ export type PalletAhOpsEvent =
   /**
    * Failed to re-bond some migrated funds.
    **/
-  | { name: 'FailedToBond'; data: { account: AccountId32; amount: bigint } };
+  | { name: 'FailedToBond'; data: { account: AccountId32; amount: bigint } }
+  /**
+   * Empty `Balances::Holds` entries were removed.
+   **/
+  | { name: 'EmptyHoldsRemoved'; data: { removed: number } };
 
 export type FrameSystemLastRuntimeUpgradeInfo = { specVersion: number; specName: string };
 
@@ -24025,7 +23963,12 @@ export type PalletStakingAsyncPalletError =
   /**
    * `chill_inactive` is disabled, as [`ChillInactiveThreshold`] is not set.
    **/
-  | { name: 'ChillInactiveDisabled' };
+  | { name: 'ChillInactiveDisabled' }
+  /**
+   * Unapplied slashes in the active era are blocking this operation.
+   * See `Call::apply_slash` to apply them.
+   **/
+  | { name: 'UnappliedSlashesInActiveEra' };
 
 export type PalletStakingAsyncPalletInvalidInactivityProofError =
   | 'InvalidLen'
@@ -24182,7 +24125,11 @@ export type PalletConvictionVotingError =
   /**
    * The class ID supplied is invalid.
    **/
-  | 'BadClass';
+  | 'BadClass'
+  /**
+   * A balance of zero cannot be delegated.
+   **/
+  | 'ZeroBalance';
 
 export type PalletReferendaReferendumInfo =
   | { type: 'Ongoing'; value: PalletReferendaReferendumStatus }

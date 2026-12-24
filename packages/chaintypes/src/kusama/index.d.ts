@@ -15,6 +15,7 @@ import type {
   FrameSystemExtensionsCheckNonce,
   FrameSystemExtensionsCheckWeight,
   PalletTransactionPaymentChargeTransactionPayment,
+  PolkadotRuntimeCommonClaimsPrevalidateAttests,
   FrameMetadataHashExtensionCheckMetadataHash,
 } from './types.js';
 import { ChainConsts } from './consts.js';
@@ -42,6 +43,7 @@ interface ChainKnownTypes extends GenericChainKnownTypes {
     FrameSystemExtensionsCheckNonce,
     FrameSystemExtensionsCheckWeight,
     PalletTransactionPaymentChargeTransactionPayment,
+    PolkadotRuntimeCommonClaimsPrevalidateAttests,
     FrameMetadataHashExtensionCheckMetadataHash,
   ];
   AssetId: undefined;
@@ -50,7 +52,7 @@ interface ChainKnownTypes extends GenericChainKnownTypes {
 
 /**
  * @name: KusamaApi
- * @specVersion: 2007002
+ * @specVersion: 2008000
  **/
 export interface KusamaApi extends GenericSubstrateApi {
   rpc: ChainJsonRpcApis;

@@ -81,7 +81,6 @@ export const networks: NetworkInfo[] = [
     endpoint: [
       'wss://people-paseo.rotko.net',
       'wss://people-paseo.gatotech.network',
-      'wss://rpc.interweb-it.com/people-paseo',
     ],
   },
   {

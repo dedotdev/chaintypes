@@ -96,6 +96,7 @@ import type {
   PolkadotPrimitivesVstagingRelayParentInfo,
   PolkadotRuntimeParachainsInclusionCandidatePendingAvailability,
   PolkadotParachainPrimitivesPrimitivesId,
+  PolkadotPrimitivesV9SpeculativeStreamsRoot,
   PolkadotPrimitivesV9ScrapedOnChainVotes,
   PolkadotRuntimeParachainsSchedulerAssignerCoretimeSchedule,
   PolkadotPrimitivesV9CoreIndex,
@@ -128,9 +129,10 @@ import type {
   PolkadotRuntimeCommonCrowdloanFundInfo,
   PalletXcmQueryStatus,
   XcmVersionedLocation,
+  XcmVersionedAssetId,
+  StagingXcmV5AssetAssetInstance,
   PalletXcmVersionMigrationStage,
   PalletXcmRemoteLockedFungibleRecord,
-  XcmVersionedAssetId,
   StagingXcmV5Xcm,
   PalletXcmAuthorizedAliasesEntry,
   PalletMessageQueueBookState,
@@ -2478,6 +2480,20 @@ export interface ChainStorage extends GenericChainStorage {
     >;
 
     /**
+     * Per-sender window of recently committed `StreamsRoot`s for speculative messaging, newest
+     * last, at most [`MAX_PROVIDES_WINDOW_SIZE`]. A receiver's `Requires` matches a root in it.
+     * Dropped when the sender offboards.
+     * After `force_set_current_head`, roots from the old chain still match while in the window.
+     *
+     * @param {PolkadotParachainPrimitivesPrimitivesId} arg
+     * @param {Callback<Array<PolkadotPrimitivesV9SpeculativeStreamsRoot>> =} callback
+     **/
+    recentProvides: GenericStorageQuery<
+      (arg: PolkadotParachainPrimitivesPrimitivesId) => Array<PolkadotPrimitivesV9SpeculativeStreamsRoot>,
+      PolkadotParachainPrimitivesPrimitivesId
+    >;
+
+    /**
      * Generic pallet storage query
      **/
     [storage: string]: GenericStorageQuery;
@@ -3286,14 +3302,6 @@ export interface ChainStorage extends GenericChainStorage {
     >;
 
     /**
-     * `ValidatorSetCount` per session.
-     *
-     * @param {number} arg
-     * @param {Callback<number | undefined> =} callback
-     **/
-    validatorSetCounts: GenericStorageQuery<(arg: number) => number | undefined, number>;
-
-    /**
      * Generic pallet storage query
      **/
     [storage: string]: GenericStorageQuery;
@@ -3532,13 +3540,55 @@ export interface ChainStorage extends GenericChainStorage {
     queries: GenericStorageQuery<(arg: bigint) => PalletXcmQueryStatus | undefined, bigint>;
 
     /**
-     * The existing asset traps.
+     * The trapped fungible assets: for each claimer and asset, the amount the claimer can claim.
+     *
+     * The trapped assets themselves are held by the trap account (see
+     * [`Config::TrapAccountLocation`]). Amounts trapped for the same claimer and asset add up, and
+     * a claim can take any part of them.
+     *
+     * Keys are encoded in the XCM version current when the assets were trapped. Claims look them
+     * up in the version named by their ticket, the current one by default.
+     *
+     * @param {[XcmVersionedLocation, XcmVersionedAssetId]} arg
+     * @param {Callback<bigint> =} callback
+     **/
+    heldAssetTraps: GenericStorageQuery<
+      (arg: [XcmVersionedLocation, XcmVersionedAssetId]) => bigint,
+      [XcmVersionedLocation, XcmVersionedAssetId]
+    >;
+
+    /**
+     * The trapped non-fungible assets: each key is a claimer, an asset class and an instance of
+     * it that the claimer can claim.
+     *
+     * The trapped instances are held by the trap account, like the fungible assets in
+     * [`HeldAssetTraps`], and their keys are encoded the same way.
+     *
+     * @param {[XcmVersionedLocation, XcmVersionedAssetId, StagingXcmV5AssetAssetInstance]} arg
+     * @param {Callback<[] | undefined> =} callback
+     **/
+    heldNonFungibleAssetTraps: GenericStorageQuery<
+      (arg: [XcmVersionedLocation, XcmVersionedAssetId, StagingXcmV5AssetAssetInstance]) => [] | undefined,
+      [XcmVersionedLocation, XcmVersionedAssetId, StagingXcmV5AssetAssetInstance]
+    >;
+
+    /**
+     * Asset traps made before trapped assets were held by the trap account. Nothing is added
+     * here anymore; entries are only removed when claimed.
      *
      * Key is the blake2 256 hash of (origin, versioned `Assets`) pair. Value is the number of
      * times this pair has been trapped (usually just 1 if it exists at all).
      *
+     * Stored under the `AssetTraps` storage prefix, where these traps were recorded before, so
+     * that they become legacy traps without being moved.
+     *
+     * Deprecated: legacy traps will be removed by December 2027, together with any assets still
+     * unclaimed in them. See the [crate docs](crate#legacy-traps-deprecated).
+     *
      * @param {H256} arg
      * @param {Callback<number> =} callback
+     *
+     * @deprecated Legacy asset traps will be removed by December 2027, together with any assets still unclaimed in them. New traps are recorded in `HeldAssetTraps`.
      **/
     assetTraps: GenericStorageQuery<(arg: H256) => number, H256>;
 

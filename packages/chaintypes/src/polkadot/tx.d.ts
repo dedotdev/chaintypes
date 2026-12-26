@@ -24,6 +24,7 @@ import type {
   PolkadotRuntimeRuntimeCallLike,
   SpRuntimeMultiSignature,
   FrameSystemEventRecord,
+  PolkadotRuntimeRuntimeCall,
   SpConsensusSlotsEquivocationProof,
   SpSessionMembershipProof,
   SpConsensusBabeDigestsNextConfigDescriptor,
@@ -352,14 +353,14 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     schedule: GenericTxCall<
       (
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -369,7 +370,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
             };
           };
         },
@@ -409,7 +410,7 @@ export interface ChainTx<
      * @param {number} when
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     scheduleNamed: GenericTxCall<
       (
@@ -417,7 +418,7 @@ export interface ChainTx<
         when: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -428,7 +429,7 @@ export interface ChainTx<
               when: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
             };
           };
         },
@@ -460,14 +461,14 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     scheduleAfter: GenericTxCall<
       (
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -477,7 +478,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
             };
           };
         },
@@ -492,7 +493,7 @@ export interface ChainTx<
      * @param {number} after
      * @param {[number, number] | undefined} maybePeriodic
      * @param {number} priority
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     scheduleNamedAfter: GenericTxCall<
       (
@@ -500,7 +501,7 @@ export interface ChainTx<
         after: number,
         maybePeriodic: [number, number] | undefined,
         priority: number,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Scheduler';
@@ -511,7 +512,7 @@ export interface ChainTx<
               after: number;
               maybePeriodic: [number, number] | undefined;
               priority: number;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
             };
           };
         },
@@ -2797,7 +2798,7 @@ export interface ChainTx<
      * - `conviction`: The conviction that will be attached to the delegated votes. When the
      * account is undelegated, the funds will be locked for the corresponding period.
      * - `balance`: The amount of the account's balance to be used in delegating. This must not
-     * be more than the account's current balance.
+     * be zero and must not be more than the account's current balance.
      *
      * Emits `Delegated`.
      *
@@ -3316,21 +3317,16 @@ export interface ChainTx<
     >;
 
     /**
-     * Dispatch a whitelisted `call` given in full.
      *
-     * The weight charged before dispatch assumes the longest call a block can hold, so
-     * computing it never encodes `call`. The weight actually used is reported with the real
-     * length of `call`, so the difference is refunded.
-     *
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     dispatchWhitelistedCallWithPreimage: GenericTxCall<
-      (call: PolkadotRuntimeRuntimeCallLike) => ChainSubmittableExtrinsic<
+      (call: PolkadotRuntimeRuntimeCall) => ChainSubmittableExtrinsic<
         {
           pallet: 'Whitelist';
           palletCall: {
             name: 'DispatchWhitelistedCallWithPreimage';
-            params: { call: PolkadotRuntimeRuntimeCallLike };
+            params: { call: PolkadotRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3796,11 +3792,6 @@ export interface ChainTx<
      * and the error of the failed call. If all were successful, then the `BatchCompleted`
      * event is deposited.
      *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
-     *
      * @param {Array<PolkadotRuntimeRuntimeCallLike>} calls
      **/
     batch: GenericTxCall<
@@ -3832,18 +3823,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Signed_.
      *
      * @param {number} index
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     asDerivative: GenericTxCall<
       (
         index: number,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'AsDerivative';
-            params: { index: number; call: PolkadotRuntimeRuntimeCallLike };
+            params: { index: number; call: PolkadotRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3864,11 +3855,6 @@ export interface ChainTx<
      *
      * ## Complexity
      * - O(C) where C is the number of calls to be batched.
-     *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
      *
      * @param {Array<PolkadotRuntimeRuntimeCallLike>} calls
      **/
@@ -3894,18 +3880,18 @@ export interface ChainTx<
      * - O(1).
      *
      * @param {PolkadotRuntimeOriginCaller} asOrigin
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     dispatchAs: GenericTxCall<
       (
         asOrigin: PolkadotRuntimeOriginCaller,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAs';
-            params: { asOrigin: PolkadotRuntimeOriginCaller; call: PolkadotRuntimeRuntimeCallLike };
+            params: { asOrigin: PolkadotRuntimeOriginCaller; call: PolkadotRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -3926,11 +3912,6 @@ export interface ChainTx<
      *
      * ## Complexity
      * - O(C) where C is the number of calls to be batched.
-     *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
      *
      * @param {Array<PolkadotRuntimeRuntimeCallLike>} calls
      **/
@@ -3955,23 +3936,19 @@ export interface ChainTx<
      *
      * The dispatch origin for this call must be _Root_.
      *
-     * The call is always of the `Operational` class. Its weight is the given `weight`, so
-     * weighing it never weighs the inner `call`: anyone can submit this call, and weighing a
-     * large inner call would be work that the given `weight` does not pay for.
-     *
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} weight
      **/
     withWeight: GenericTxCall<
       (
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
         weight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'WithWeight';
-            params: { call: PolkadotRuntimeRuntimeCallLike; weight: SpWeightsWeightV2Weight };
+            params: { call: PolkadotRuntimeRuntimeCall; weight: SpWeightsWeightV2Weight };
           };
         },
         ChainKnownTypes
@@ -4003,24 +3980,19 @@ export interface ChainTx<
      * - Some use cases might involve submitting a `batch` type call in either main, fallback
      * or both.
      *
-     * When nested deeper than [`frame_support::dispatch::MAX_NESTED_REWEIGHING`] levels of
-     * calls that weigh their inner calls while dispatching them (see
-     * [`frame_support::dispatch::with_nested_reweighing`]), the inner calls are dispatched
-     * without being weighed, and no weight is refunded unless all of them report theirs.
-     *
-     * @param {PolkadotRuntimeRuntimeCallLike} main
-     * @param {PolkadotRuntimeRuntimeCallLike} fallback
+     * @param {PolkadotRuntimeRuntimeCall} main
+     * @param {PolkadotRuntimeRuntimeCall} fallback
      **/
     ifElse: GenericTxCall<
       (
-        main: PolkadotRuntimeRuntimeCallLike,
-        fallback: PolkadotRuntimeRuntimeCallLike,
+        main: PolkadotRuntimeRuntimeCall,
+        fallback: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'IfElse';
-            params: { main: PolkadotRuntimeRuntimeCallLike; fallback: PolkadotRuntimeRuntimeCallLike };
+            params: { main: PolkadotRuntimeRuntimeCall; fallback: PolkadotRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -4035,18 +4007,18 @@ export interface ChainTx<
      * The dispatch origin for this call must be _Root_.
      *
      * @param {PolkadotRuntimeOriginCaller} asOrigin
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     dispatchAsFallible: GenericTxCall<
       (
         asOrigin: PolkadotRuntimeOriginCaller,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Utility';
           palletCall: {
             name: 'DispatchAsFallible';
-            params: { asOrigin: PolkadotRuntimeOriginCaller; call: PolkadotRuntimeRuntimeCallLike };
+            params: { asOrigin: PolkadotRuntimeOriginCaller; call: PolkadotRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -4075,13 +4047,13 @@ export interface ChainTx<
      *
      * @param {MultiAddressLike} real
      * @param {PolkadotRuntimeConstantsProxyProxyType | undefined} forceProxyType
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     proxy: GenericTxCall<
       (
         real: MultiAddressLike,
         forceProxyType: PolkadotRuntimeConstantsProxyProxyType | undefined,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -4090,7 +4062,7 @@ export interface ChainTx<
             params: {
               real: MultiAddressLike;
               forceProxyType: PolkadotRuntimeConstantsProxyProxyType | undefined;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
             };
           };
         },
@@ -4382,27 +4354,17 @@ export interface ChainTx<
      * - `force_proxy_type`: Specify the exact proxy type to be used and checked for this call.
      * - `call`: The call to be made by the `real` account.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
-     * When nested deeper than [`frame::deps::frame_support::dispatch::MAX_NESTED_REWEIGHING`]
-     * levels of calls that weigh their inner call (see
-     * [`frame::deps::frame_support::dispatch::with_nested_reweighing`]), `call` is dispatched
-     * without being weighed. If it then reports no actual weight, none is reported here
-     * either, and the weight charged before dispatch stands.
-     *
      * @param {MultiAddressLike} delegate
      * @param {MultiAddressLike} real
      * @param {PolkadotRuntimeConstantsProxyProxyType | undefined} forceProxyType
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     proxyAnnounced: GenericTxCall<
       (
         delegate: MultiAddressLike,
         real: MultiAddressLike,
         forceProxyType: PolkadotRuntimeConstantsProxyProxyType | undefined,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Proxy';
@@ -4412,7 +4374,7 @@ export interface ChainTx<
               delegate: MultiAddressLike;
               real: MultiAddressLike;
               forceProxyType: PolkadotRuntimeConstantsProxyProxyType | undefined;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
             };
           };
         },
@@ -4463,26 +4425,22 @@ export interface ChainTx<
      *
      * Result is equivalent to the dispatched result.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
      * ## Complexity
      * O(Z + C) where Z is the length of the call and C its execution weight.
      *
      * @param {Array<AccountId32Like>} otherSignatories
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      **/
     asMultiThreshold1: GenericTxCall<
       (
         otherSignatories: Array<AccountId32Like>,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
       ) => ChainSubmittableExtrinsic<
         {
           pallet: 'Multisig';
           palletCall: {
             name: 'AsMultiThreshold1';
-            params: { otherSignatories: Array<AccountId32Like>; call: PolkadotRuntimeRuntimeCallLike };
+            params: { otherSignatories: Array<AccountId32Like>; call: PolkadotRuntimeRuntimeCall };
           };
         },
         ChainKnownTypes
@@ -4519,10 +4477,6 @@ export interface ChainTx<
      * on success, result is `Ok` and the result from the interior call, if it was executed,
      * may be found in the deposited `MultisigExecuted` event.
      *
-     * Weight: the weight charged before dispatch assumes the longest call a block can hold,
-     * so computing it never encodes `call`. The weight actually used is reported with the
-     * real length of `call`, so the difference is refunded.
-     *
      * ## Complexity
      * - `O(S + Z + Call)`.
      * - Up to one balance-reserve or unreserve operation.
@@ -4540,7 +4494,7 @@ export interface ChainTx<
      * @param {number} threshold
      * @param {Array<AccountId32Like>} otherSignatories
      * @param {PalletMultisigTimepoint | undefined} maybeTimepoint
-     * @param {PolkadotRuntimeRuntimeCallLike} call
+     * @param {PolkadotRuntimeRuntimeCall} call
      * @param {SpWeightsWeightV2Weight} maxWeight
      **/
     asMulti: GenericTxCall<
@@ -4548,7 +4502,7 @@ export interface ChainTx<
         threshold: number,
         otherSignatories: Array<AccountId32Like>,
         maybeTimepoint: PalletMultisigTimepoint | undefined,
-        call: PolkadotRuntimeRuntimeCallLike,
+        call: PolkadotRuntimeRuntimeCall,
         maxWeight: SpWeightsWeightV2Weight,
       ) => ChainSubmittableExtrinsic<
         {
@@ -4559,7 +4513,7 @@ export interface ChainTx<
               threshold: number;
               otherSignatories: Array<AccountId32Like>;
               maybeTimepoint: PalletMultisigTimepoint | undefined;
-              call: PolkadotRuntimeRuntimeCallLike;
+              call: PolkadotRuntimeRuntimeCall;
               maxWeight: SpWeightsWeightV2Weight;
             };
           };
@@ -9679,9 +9633,14 @@ export interface ChainTx<
      * Claims assets trapped on this pallet because of leftover assets during XCM execution.
      *
      * - `origin`: Anyone can call this extrinsic.
-     * - `assets`: The exact assets that were trapped. Use the version to specify what version
-     * was the latest when they were trapped.
+     * - `assets`: The assets to claim. Use the version to specify what version was the latest
+     * when they were trapped. Legacy traps (see below) can only be claimed with the exact
+     * assets that were trapped.
      * - `beneficiary`: The location/account where the claimed assets will be deposited.
+     *
+     * This also claims traps made before trapped assets were held by the trap account (see
+     * [`LegacyAssetTraps`]). Those are deprecated and will be removed by December 2027,
+     * together with any assets still unclaimed in them.
      *
      * The weight of this call is linear in the number of assets claimed.
      *
